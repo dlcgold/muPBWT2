@@ -1,19 +1,11 @@
 #ifndef PBWT_H
 #define PBWT_H
 
-#include "bfm.h"
-#include "c_bv.h"
 #include "htslib/vcf.h"
-#include "interval.h"
-#include "khash.h"
 #include "kvec.h"
 #include "match.h"
-#include "norm.h"
-#include "p_hash.h"
 #include "pbwt_col.h"
-#include "penta.h"
 #include "phi.h"
-#include "quad.h"
 #include "utils.h"
 #include <htslib/synced_bcf_reader.h>
 #include <omp.h>
@@ -28,35 +20,17 @@ typedef struct {
   phi phi;
 } pbwt;
 
-typedef struct {
-  uint32_t pos;
-  match_vec matches;
-  c_bv bv;
-} query_res;
+// typedef struct {
+//   uint32_t pos;
+//   match_vec matches;
+//   c_bv bv;
+// } query_res;
 
 void pbwt_build(char *filename, pbwt *pbwt, int threads);
 void pbwt_update(uint8_t *col, uint32_t **pa, uint32_t **da, uint32_t n_h);
-void get_thrs(uint8_t *col, uint32_t **pa, uint32_t **da, uint32_t n_h,
-              uint32_t **thr);
-int_vec get_head_runs(uint8_t *col, uint32_t n_h, uint32_t n_c);
-int_vec get_back(interval_vec int_i, int_vec p_f, uint32_t n_h);
+uv_res get_uv(const pbwt_col *col, uint32_t r);
+uint32_t get_r(const pbwt_col *col, uint32_t i);
 
-int_vec thrs_int(interval_vec sub, uint32_t *thr, uint32_t n_h);
-c_bv get_for_bits(const c_arr a_vec, const c_bv bv, const c_arr b_vec,
-                  uint32_t n_h);
-void fix_for_pa(pbwt *pbwt);
-interval_vec fore(const bfm *b, uint8_t *col, interval_vec int_i);
-interval_vec back(const bfm *b, interval_vec int_i);
-interval_vec subif(const bfm *b, uint8_t *col, interval_vec int_i,
-                   interval_vec sub);
-interval_vec subif_fore(interval_vec int_i, interval_vec tmp);
-interval_vec subib_fore(interval_vec int_i, interval_vec tmp);
-interval_vec subib(const bfm *b, uint8_t *col, interval_vec int_i,
-                   interval_vec sub);
-void get_pbwt_col(uint8_t *col, uint32_t **pa, uint8_t **p_col, uint32_t n_h);
-
-map_res pbwt_back(const pbwt *pbwt, uint32_t p, uint32_t p_r, uint32_t c);
-map_res pbwt_for(const pbwt *pbwt, uint32_t p, uint32_t p_r, uint32_t c);
 uint32_t pbwt_lce(const pbwt *pbwt, uint32_t i1, uint32_t r1, uint32_t i2,
                   uint32_t r2, uint32_t c_start);
 lce_res pbwt_lce_best(const pbwt *pbwt, uint32_t i1, uint32_t r1, uint32_t i2,

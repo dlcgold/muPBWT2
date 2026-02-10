@@ -3,15 +3,14 @@
 
 #include "c_arr.h"
 #include "kvec.h"
-#include "phi_row.h"
 #include "utils.h"
 
 typedef struct {
-  c_arr *phi_pos;
-  c_arr *phi_inv_pos;
-  c_arr *phi_supp;
-  c_arr *phi_inv_supp;
-  c_arr *phi_l_supp;
+  int_vec *phi_pos;
+  int_vec *phi_inv_pos;
+  int_vec *phi_supp;
+  int_vec *phi_inv_supp;
+  int_vec *phi_l_supp;
   uint32_t n_h;
   uint32_t n_w;
 } phi;

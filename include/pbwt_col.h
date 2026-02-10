@@ -4,6 +4,7 @@
 
 #include "c_arr.h"
 #include "kvec.h"
+#include "utils.h"
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -18,14 +19,14 @@ typedef struct {
   bool zero;
   uint32_t n_zeros;
 
-  c_arr p;
-  c_arr uv;
+  int_vec p;
+  int_vec uv;
 
-  c_arr t;
+  int_vec t;
 
-  c_arr b_pa;
-  c_arr b_da;
-  c_arr e_pa;
+  int_vec b_pa;
+  int_vec b_da;
+  int_vec e_pa;
 
 } pbwt_col;
 
