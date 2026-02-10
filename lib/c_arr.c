@@ -1,0 +1,194 @@
+#include "c_arr.h"
+
+static uint8_t calc_bits(uint32_t max_val) {
+  return max_val == 0 ? 1 : (uint8_t)(floor(log2(max_val)) + 1);
+}
+
+c_arr *c_arr_create(size_t n, uint32_t max_val) {
+  c_arr *arr = (c_arr *)malloc(sizeof(c_arr));
+  if (!arr)
+    return NULL;
+  arr->n = n;
+  arr->bits = calc_bits(max_val);
+  size_t total_bits = n * arr->bits;
+  size_t uint32_count = (total_bits + 31) / 32;
+  arr->data = (uint32_t *)calloc(uint32_count, sizeof(uint32_t));
+  if (!arr->data) {
+    free(arr);
+    return NULL;
+  }
+  return arr;
+}
+
+c_arr *c_arr_from_array(const uint32_t *src, size_t n) {
+  if (n == 0)
+    return NULL;
+  uint32_t max_val = 0;
+  for (size_t i = 0; i < n; ++i)
+    if (src[i] > max_val)
+      max_val = src[i];
+  c_arr *arr = c_arr_create(n, max_val);
+  if (!arr)
+    return NULL;
+  for (size_t i = 0; i < n; ++i)
+    c_arr_set(arr, i, src[i]);
+  return arr;
+}
+
+c_arr *c_arr_from_kvec(const int_vec kv) {
+  return c_arr_from_array(kv.a, kv.n);
+}
+
+c_arr *c_arr_from_array_max(const uint32_t *src, size_t n, uint32_t max_val) {
+  if (n == 0)
+    return NULL;
+  c_arr *arr = c_arr_create(n, max_val);
+  if (!arr)
+    return NULL;
+  for (size_t i = 0; i < n; ++i)
+    c_arr_set(arr, i, src[i]);
+  return arr;
+}
+
+c_arr *c_arr_from_kvec_max(const int_vec kv, uint32_t max_val) {
+  return c_arr_from_array_max(kv.a, kv.n, max_val);
+}
+
+void c_arr_free(c_arr *arr) {
+  if (!arr)
+    return;
+  if (arr->data)
+    free(arr->data);
+  arr->data = NULL;
+  arr->n = 0;
+  arr->bits = 0;
+  // free(arr);
+}
+
+void c_arr_set(c_arr *arr, size_t i, uint32_t val) {
+  if (i >= arr->n)
+    return;
+  size_t bit_pos = i * arr->bits;
+  size_t idx = bit_pos / 32;
+  size_t offset = bit_pos % 32;
+  arr->data[idx] &= ~(((1u << arr->bits) - 1) << offset);
+  arr->data[idx] |= (val & ((1u << arr->bits) - 1)) << offset;
+  if (offset + arr->bits > 32) {
+    int bits_left = (offset + arr->bits) - 32;
+    arr->data[idx + 1] &= ~((1u << bits_left) - 1);
+    arr->data[idx + 1] |= val >> (arr->bits - bits_left);
+  }
+}
+
+uint32_t c_arr_get(const c_arr *arr, size_t i) {
+  if (i >= arr->n)
+    return 0;
+  size_t bit_pos = i * arr->bits;
+  size_t idx = bit_pos / 32;
+  size_t offset = bit_pos % 32;
+  uint32_t val = (arr->data[idx] >> offset) & ((1u << arr->bits) - 1);
+  if (offset + arr->bits > 32) {
+    int bits_left = (offset + arr->bits) - 32;
+    val |= (arr->data[idx + 1] & ((1u << bits_left) - 1))
+           << (arr->bits - bits_left);
+  }
+  return val;
+}
+
+bool c_arr_equal(const c_arr *a, const c_arr *b) {
+  if (a->n != b->n) {
+    return false;
+  }
+
+  for (size_t i = 0; i < a->n; i++) {
+    if (c_arr_get(a, i) != c_arr_get(b, i))
+      return false;
+  }
+  return true;
+}
+void c_arr_print(const c_arr *a) {
+  for (size_t i = 0; i < a->n; i++) {
+    printf("%d ", c_arr_get(a, i));
+  }
+  printf("\n");
+}
+
+uint32_t c_arr_rank(const c_arr *a, uint32_t v) {
+
+  if (!a || a->n == 0)
+    return 0;
+
+  int l = 0;
+  int r = (int)a->n - 1;
+  int ret = -1;
+
+  while (l <= r) {
+    int m = l + (r - l) / 2;
+    uint32_t m_v = c_arr_get(a, m);
+    if (m_v < v) {
+      ret = m;
+      l = m + 1;
+    } else {
+      r = m - 1;
+    }
+  }
+
+  return (ret == -1) ? 0 : (uint32_t)(ret + 1);
+}
+
+int c_arr_serialize(const c_arr *arr, FILE *fp) {
+  if (!arr || !fp)
+    return -1;
+
+  uint64_t n = arr->n;
+  uint8_t bits = arr->bits;
+  uint64_t total_bits = n * bits;
+  uint64_t data_len = (total_bits + 31) / 32;
+
+  if (fwrite(&n, sizeof(uint64_t), 1, fp) != 1)
+    return -1;
+  if (fwrite(&bits, sizeof(uint8_t), 1, fp) != 1)
+    return -1;
+  if (fwrite(&data_len, sizeof(uint64_t), 1, fp) != 1)
+    return -1;
+  if (fwrite(arr->data, sizeof(uint32_t), data_len, fp) != data_len)
+    return -1;
+
+  return 0;
+}
+
+c_arr *c_arr_deserialize(FILE *fp) {
+  if (!fp)
+    return NULL;
+
+  uint64_t n;
+  uint8_t bits;
+  uint64_t data_len;
+
+  if (fread(&n, sizeof(uint64_t), 1, fp) != 1)
+    return NULL;
+  if (fread(&bits, sizeof(uint8_t), 1, fp) != 1)
+    return NULL;
+  if (fread(&data_len, sizeof(uint64_t), 1, fp) != 1)
+    return NULL;
+
+  c_arr *arr = (c_arr *)malloc(sizeof(c_arr));
+  if (!arr)
+    return NULL;
+
+  arr->n = (size_t)n;
+  arr->bits = bits;
+  arr->data = (uint32_t *)malloc(data_len * sizeof(uint32_t));
+  if (!arr->data) {
+    free(arr);
+    return NULL;
+  }
+
+  if (fread(arr->data, sizeof(uint32_t), data_len, fp) != data_len) {
+    free(arr->data);
+    free(arr);
+    return NULL;
+  }
+
+  return arr;
+}
