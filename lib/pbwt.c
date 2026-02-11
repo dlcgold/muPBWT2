@@ -368,7 +368,6 @@ uint32_t get_l(const pbwt *pbwt, const uint8_t *q, uint32_t i, uint32_t c_i) {
 
   return t_l;
 }
-
 match_vec compute_smem(const pbwt *pbwt, const uint8_t *q, uint32_t q_n) {
   match_vec res;
   kv_init(res);
@@ -376,71 +375,63 @@ match_vec compute_smem(const pbwt *pbwt, const uint8_t *q, uint32_t q_n) {
   uint32_t p = 0, p_p = 0;
   uint32_t l = 0, p_l = 0;
 
-  pbwt_col *cols = pbwt->cols.a;
-  pbwt_col *curr_col = &cols[0];
+  pbwt_col *all_cols = pbwt->cols.a;
+  uint32_t n_haps = pbwt->n_haps;
+  uint32_t n_sites = pbwt->n_sites;
 
-  uint32_t c_p = c_arr_get(&curr_col->e_pa, curr_col->e_pa.n - 1);
-  uint32_t c_i = pbwt->n_haps - 1;
-  uint32_t c_r = curr_col->e_pa.n - 1;
-  uint8_t c_s = get_ns(curr_col->zero, c_r);
+  pbwt_col *c_col = &all_cols[0];
+  uint32_t c_p = c_arr_get(&c_col->e_pa, c_col->e_pa.n - 1);
+  uint32_t c_i = n_haps - 1;
+  uint32_t c_r = c_col->e_pa.n - 1;
+  uint8_t c_s = get_ns(c_col->zero, c_r);
 
-  for (size_t i = 0; i < pbwt->n_sites; i++) {
-    curr_col = &cols[i];
+  for (size_t i = 0; i < n_sites; i++) {
+    c_col = &all_cols[i];
     uint8_t q_s = q[i];
 
     if (q_s == c_s) {
       p = c_p;
       l = (i != 0 && p_p == p) ? p_l + 1 : 1;
-
-      if (i < pbwt->n_sites - 1) {
-        pbwt_col *next_col = &cols[i + 1];
-        c_i = fl(curr_col, c_i, c_r);
-        c_r = get_r(next_col, c_i);
-        c_s = get_ns(next_col->zero, c_r);
-      }
     } else {
-      uint32_t t = c_arr_get(&curr_col->t, c_r);
-      uint32_t p_n = curr_col->p.n;
+      uint32_t t = c_arr_get(&c_col->t, c_r);
+      uint32_t p_n = c_col->p.n;
 
       if (p_n == 1) {
-        p = pbwt->n_haps;
+        p = n_haps;
         l = 0;
-        if (i < pbwt->n_sites - 1) {
-          pbwt_col *next_col = &cols[i + 1];
-          c_p = c_arr_get(&next_col->e_pa, next_col->e_pa.n - 1);
-          c_i = pbwt->n_haps - 1;
-          c_r = next_col->e_pa.n - 1;
-          c_s = get_ns(next_col->zero, c_r);
+        if (i < n_sites - 1) {
+          pbwt_col *next = &all_cols[i + 1];
+          c_p = c_arr_get(&next->e_pa, next->e_pa.n - 1);
+          c_i = n_haps - 1;
+          c_r = next->e_pa.n - 1;
+          c_s = get_ns(next->zero, c_r);
         }
-      } else if (c_r != 0 && ((c_i < t) || (c_r == p_n - 1))) {
-        c_i = c_arr_get(&curr_col->p, c_r) - 1;
-        c_p = c_arr_get(&curr_col->e_pa, c_r - 1);
-        c_r--;
-        p = c_p;
-        l = get_l(pbwt, q, i, c_i);
-
-        if (i < pbwt->n_sites - 1) {
-          pbwt_col *next_col = &cols[i + 1];
-          c_i = fl(curr_col, c_i, c_r);
-          c_r = get_r(next_col, c_i);
-          c_s = get_ns(next_col->zero, c_r);
-        }
-      } else {
-        c_i = c_arr_get(&curr_col->p, c_r + 1);
-        c_p = c_arr_get(&curr_col->b_pa, c_r + 1);
-        c_r++;
-        p = c_p;
-        l = get_l(pbwt, q, i, c_i);
-
-        if (i < pbwt->n_sites - 1) {
-          pbwt_col *next_col = &cols[i + 1];
-          c_i = fl(curr_col, c_i, c_r);
-          c_r = get_r(next_col, c_i);
-          c_s = get_ns(next_col->zero, c_r);
-        }
+        goto check_match;
       }
+
+      if (c_r != 0 && ((c_i < t) || (c_r == p_n - 1))) {
+        // UP
+        c_i = c_arr_get(&c_col->p, c_r) - 1;
+        c_p = c_arr_get(&c_col->e_pa, c_r - 1);
+        c_r--;
+      } else {
+        // DOWN
+        c_i = c_arr_get(&c_col->p, c_r + 1);
+        c_p = c_arr_get(&c_col->b_pa, c_r + 1);
+        c_r++;
+      }
+      p = c_p;
+      l = get_l(pbwt, q, i, c_i);
     }
 
+    if (i < n_sites - 1) {
+      pbwt_col *next = &all_cols[i + 1];
+      c_i = fl(c_col, c_i, c_r);
+      c_r = get_r(next, c_i);
+      c_s = get_ns(next->zero, c_r);
+    }
+
+  check_match:
     if (i > 0 && p_l > 0 && p_l >= l) {
       match m = {.l = p_l,
                  .q_n = q_n,
@@ -449,7 +440,7 @@ match_vec compute_smem(const pbwt *pbwt, const uint8_t *q, uint32_t q_n) {
       KV_PUSH_MATCH_VEC(res, m);
     }
 
-    if (i == pbwt->n_sites - 1 && l != 0) {
+    if (i == n_sites - 1 && l != 0) {
       match m = {.l = l,
                  .q_n = q_n,
                  .e = (uint32_t)i,
@@ -462,6 +453,99 @@ match_vec compute_smem(const pbwt *pbwt, const uint8_t *q, uint32_t q_n) {
   }
   return res;
 }
+/* match_vec compute_smem(const pbwt *pbwt, const uint8_t *q, uint32_t q_n) { */
+/*   match_vec res; */
+/*   kv_init(res); */
+/**/
+/*   uint32_t p = 0, p_p = 0; */
+/*   uint32_t l = 0, p_l = 0; */
+/**/
+/*   pbwt_col *cols = pbwt->cols.a; */
+/*   pbwt_col *curr_col = &cols[0]; */
+/**/
+/*   uint32_t c_p = c_arr_get(&curr_col->e_pa, curr_col->e_pa.n - 1); */
+/*   uint32_t c_i = pbwt->n_haps - 1; */
+/*   uint32_t c_r = curr_col->e_pa.n - 1; */
+/*   uint8_t c_s = get_ns(curr_col->zero, c_r); */
+/**/
+/*   for (size_t i = 0; i < pbwt->n_sites; i++) { */
+/*     curr_col = &cols[i]; */
+/*     uint8_t q_s = q[i]; */
+/**/
+/*     if (q_s == c_s) { */
+/*       p = c_p; */
+/*       l = (i != 0 && p_p == p) ? p_l + 1 : 1; */
+/**/
+/*       if (i < pbwt->n_sites - 1) { */
+/*         pbwt_col *next_col = &cols[i + 1]; */
+/*         c_i = fl(curr_col, c_i, c_r); */
+/*         c_r = get_r(next_col, c_i); */
+/*         c_s = get_ns(next_col->zero, c_r); */
+/*       } */
+/*     } else { */
+/*       uint32_t t = c_arr_get(&curr_col->t, c_r); */
+/*       uint32_t p_n = curr_col->p.n; */
+/**/
+/*       if (p_n == 1) { */
+/*         p = pbwt->n_haps; */
+/*         l = 0; */
+/*         if (i < pbwt->n_sites - 1) { */
+/*           pbwt_col *next_col = &cols[i + 1]; */
+/*           c_p = c_arr_get(&next_col->e_pa, next_col->e_pa.n - 1); */
+/*           c_i = pbwt->n_haps - 1; */
+/*           c_r = next_col->e_pa.n - 1; */
+/*           c_s = get_ns(next_col->zero, c_r); */
+/*         } */
+/*       } else if (c_r != 0 && ((c_i < t) || (c_r == p_n - 1))) { */
+/*         c_i = c_arr_get(&curr_col->p, c_r) - 1; */
+/*         c_p = c_arr_get(&curr_col->e_pa, c_r - 1); */
+/*         c_r--; */
+/*         p = c_p; */
+/*         l = get_l(pbwt, q, i, c_i); */
+/**/
+/*         if (i < pbwt->n_sites - 1) { */
+/*           pbwt_col *next_col = &cols[i + 1]; */
+/*           c_i = fl(curr_col, c_i, c_r); */
+/*           c_r = get_r(next_col, c_i); */
+/*           c_s = get_ns(next_col->zero, c_r); */
+/*         } */
+/*       } else { */
+/*         c_i = c_arr_get(&curr_col->p, c_r + 1); */
+/*         c_p = c_arr_get(&curr_col->b_pa, c_r + 1); */
+/*         c_r++; */
+/*         p = c_p; */
+/*         l = get_l(pbwt, q, i, c_i); */
+/**/
+/*         if (i < pbwt->n_sites - 1) { */
+/*           pbwt_col *next_col = &cols[i + 1]; */
+/*           c_i = fl(curr_col, c_i, c_r); */
+/*           c_r = get_r(next_col, c_i); */
+/*           c_s = get_ns(next_col->zero, c_r); */
+/*         } */
+/*       } */
+/*     } */
+/**/
+/*     if (i > 0 && p_l > 0 && p_l >= l) { */
+/*       match m = {.l = p_l, */
+/*                  .q_n = q_n, */
+/*                  .e = (uint32_t)(i - 1), */
+/*                  .h = get_haps_ms(pbwt, p_p, p_l, i - 1)}; */
+/*       KV_PUSH_MATCH_VEC(res, m); */
+/*     } */
+/**/
+/*     if (i == pbwt->n_sites - 1 && l != 0) { */
+/*       match m = {.l = l, */
+/*                  .q_n = q_n, */
+/*                  .e = (uint32_t)i, */
+/*                  .h = get_haps_ms(pbwt, p, l, i)}; */
+/*       KV_PUSH_MATCH_VEC(res, m); */
+/*     } */
+/**/
+/*     p_p = p; */
+/*     p_l = l; */
+/*   } */
+/*   return res; */
+/* } */
 /* match_vec compute_smem(const pbwt *pbwt, const uint8_t *q, uint32_t q_n) { */
 /**/
 /*   match_vec res; */
