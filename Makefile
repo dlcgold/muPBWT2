@@ -83,7 +83,7 @@ ifeq ($(DEBUG),1)
     CFLAGS += -O0 -g -DDEBUG
     $(info *** DEBUG MODE ***)
 else
-    CFLAGS += -O3
+    CFLAGS += -O3 
 endif
 
 ifeq ($(ASAN),1)
@@ -99,7 +99,7 @@ ifeq ($(PROF),1)
 endif
 
 # ===== LINKING =====
-LDFLAGS += -L$(HTSLIB_DIR) -fopenmp
+LDFLAGS += -L$(HTSLIB_DIR) -fopenmp	
 LDLIBS  = -lm -lhts -lz
 
 # ===== RULES =====

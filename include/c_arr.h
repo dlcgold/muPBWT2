@@ -39,6 +39,7 @@ c_arr_get(const c_arr *arr, size_t i) {
   }
   return val;
 }
+
 bool c_arr_equal(const c_arr *a, const c_arr *b);
 void c_arr_print(const c_arr *a);
 uint32_t c_arr_rank(const c_arr *a, uint32_t v);

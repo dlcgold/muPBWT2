@@ -378,6 +378,7 @@ uint32_t get_l(const pbwt *pbwt, const uint8_t *q, uint32_t i, uint32_t c_i) {
   const pbwt_col *all_cols = pbwt->cols.a;
 
   while (t_i >= 0) {
+    __builtin_prefetch(&all_cols[t_i - 1], 0, 3);
     const pbwt_col *col = &all_cols[t_i];
 
     uint32_t r = get_r_with_hint(col, t_lf, last_r);
