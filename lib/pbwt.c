@@ -659,14 +659,6 @@ void free_pbwt(pbwt *p) {
   }
   kv_destroy(p->cols);
 
-  /* for (uint32_t i = 0; i < p->n_sites; i++) { */
-  /*   free_pbwt_col(&p->cols.a[i]); */
-  /* } */
-  /**/
-  /* free(p->cols.a); */
-  /* p->cols.a = NULL; */
-  /* p->cols.n = 0; */
-  /* p->cols.m = 0; */
   phi_free(&p->phi);
   p->n_haps = 0;
   p->n_sites = 0;

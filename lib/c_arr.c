@@ -136,6 +136,63 @@ uint32_t c_arr_rank(const c_arr *a, uint32_t v) {
   return (uint32_t)(pos + 1);
 }
 
+/* int c_arr_serialize(const c_arr *arr, FILE *fp) { */
+/*   if (!arr || !fp) */
+/*     return -1; */
+/**/
+/*   uint64_t n = arr->n; */
+/*   uint8_t bits = arr->bits; */
+/*   uint64_t total_bits = n * bits; */
+/*   uint64_t data_len = (total_bits + 31) / 32; */
+/**/
+/*   if (fwrite(&n, sizeof(uint64_t), 1, fp) != 1) */
+/*     return -1; */
+/*   if (fwrite(&bits, sizeof(uint8_t), 1, fp) != 1) */
+/*     return -1; */
+/*   if (fwrite(&data_len, sizeof(uint64_t), 1, fp) != 1) */
+/*     return -1; */
+/*   if (fwrite(arr->data, sizeof(uint32_t), data_len, fp) != data_len) */
+/*     return -1; */
+/**/
+/*   return 0; */
+/* } */
+/**/
+/* c_arr *c_arr_deserialize(FILE *fp) { */
+/*   if (!fp) */
+/*     return NULL; */
+/**/
+/*   uint64_t n; */
+/*   uint8_t bits; */
+/*   uint64_t data_len; */
+/**/
+/*   if (fread(&n, sizeof(uint64_t), 1, fp) != 1) */
+/*     return NULL; */
+/*   if (fread(&bits, sizeof(uint8_t), 1, fp) != 1) */
+/*     return NULL; */
+/*   if (fread(&data_len, sizeof(uint64_t), 1, fp) != 1) */
+/*     return NULL; */
+/**/
+/*   c_arr *arr = (c_arr *)malloc(sizeof(c_arr)); */
+/*   if (!arr) */
+/*     return NULL; */
+/**/
+/*   arr->n = (size_t)n; */
+/*   arr->bits = bits; */
+/*   arr->data = (uint32_t *)malloc(data_len * sizeof(uint32_t)); */
+/*   if (!arr->data) { */
+/*     free(arr); */
+/*     return NULL; */
+/*   } */
+/**/
+/*   if (fread(arr->data, sizeof(uint32_t), data_len, fp) != data_len) { */
+/*     free(arr->data); */
+/*     free(arr); */
+/*     return NULL; */
+/*   } */
+/**/
+/*   return arr; */
+/* } */
+
 int c_arr_serialize(const c_arr *arr, FILE *fp) {
   if (!arr || !fp)
     return -1;
@@ -143,33 +200,35 @@ int c_arr_serialize(const c_arr *arr, FILE *fp) {
   uint64_t n = arr->n;
   uint8_t bits = arr->bits;
   uint64_t total_bits = n * bits;
-  uint64_t data_len = (total_bits + 31) / 32;
+
+  uint64_t bytes_to_write = (total_bits + 7) / 8;
 
   if (fwrite(&n, sizeof(uint64_t), 1, fp) != 1)
     return -1;
   if (fwrite(&bits, sizeof(uint8_t), 1, fp) != 1)
     return -1;
-  if (fwrite(&data_len, sizeof(uint64_t), 1, fp) != 1)
+
+  if (fwrite(&bytes_to_write, sizeof(uint64_t), 1, fp) != 1)
     return -1;
-  if (fwrite(arr->data, sizeof(uint32_t), data_len, fp) != data_len)
+
+  if (fwrite(arr->data, 1, bytes_to_write, fp) != bytes_to_write)
     return -1;
 
   return 0;
 }
-
 c_arr *c_arr_deserialize(FILE *fp) {
   if (!fp)
     return NULL;
 
   uint64_t n;
   uint8_t bits;
-  uint64_t data_len;
+  uint64_t bytes_len;
 
   if (fread(&n, sizeof(uint64_t), 1, fp) != 1)
     return NULL;
   if (fread(&bits, sizeof(uint8_t), 1, fp) != 1)
     return NULL;
-  if (fread(&data_len, sizeof(uint64_t), 1, fp) != 1)
+  if (fread(&bytes_len, sizeof(uint64_t), 1, fp) != 1)
     return NULL;
 
   c_arr *arr = (c_arr *)malloc(sizeof(c_arr));
@@ -178,13 +237,16 @@ c_arr *c_arr_deserialize(FILE *fp) {
 
   arr->n = (size_t)n;
   arr->bits = bits;
-  arr->data = (uint32_t *)malloc(data_len * sizeof(uint32_t));
+
+  uint64_t n_words = (n * bits + 31) / 32;
+
+  arr->data = (uint32_t *)calloc(n_words + 1, sizeof(uint32_t));
   if (!arr->data) {
     free(arr);
     return NULL;
   }
 
-  if (fread(arr->data, sizeof(uint32_t), data_len, fp) != data_len) {
+  if (fread(arr->data, 1, bytes_len, fp) != bytes_len) {
     free(arr->data);
     free(arr);
     return NULL;
