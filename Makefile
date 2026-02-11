@@ -77,7 +77,7 @@ MAIN_OBJECT = $(BUILD_DIR)/mupbwt.o
 EXEC = $(BIN_DIR)/mupbwt
 
 # ===== FLAGS =====
-CFLAGS = -I$(INCLUDE_DIR) -I$(KLIB_DIR) -I$(HTSLIB_DIR) -Wextra -fopenmp
+CFLAGS = -I$(INCLUDE_DIR) -I$(KLIB_DIR) -I$(HTSLIB_DIR) -Wextra -fopenmp -lz
 
 ifeq ($(DEBUG),1)
     CFLAGS += -O0 -g -DDEBUG
@@ -100,7 +100,7 @@ endif
 
 # ===== LINKING =====
 LDFLAGS += -L$(HTSLIB_DIR) -fopenmp
-LDLIBS  = -lm -lhts 
+LDLIBS  = -lm -lhts -lz
 
 # ===== RULES =====
 $(EXEC): $(MAIN_OBJECT) $(C_OBJECTS)

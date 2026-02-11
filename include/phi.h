@@ -24,6 +24,8 @@ void phi_free(phi *p);
 
 int phi_serialize(const phi *p, FILE *fp);
 int phi_deserialize(phi *p, FILE *fp);
+int phi_serialize_gz(const phi *p, gzFile fp);
+int phi_deserialize_gz(phi *p, gzFile fp);
 
 uint32_t phi_f(const phi *p, uint32_t pa_v, uint32_t c);
 uint32_t phi_inv_f(const phi *p, uint32_t pa_v, uint32_t c);

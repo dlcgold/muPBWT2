@@ -664,6 +664,60 @@ void free_pbwt(pbwt *p) {
   p->n_sites = 0;
 }
 
+int pbwt_serialize_gz(const char *path, const pbwt *p) {
+  if (!path || !p)
+    return -1;
+
+  gzFile fp = gzopen(path, "wb");
+  if (fp == NULL)
+    return -1;
+
+  gzwrite(fp, &p->n_haps, sizeof(uint32_t));
+  gzwrite(fp, &p->n_sites, sizeof(uint32_t));
+
+  for (size_t i = 0; i < p->cols.n; i++) {
+    pbwt_col_serialize_gz(fp, &p->cols.a[i]);
+  }
+
+  phi_serialize_gz(&p->phi, fp);
+
+  gzclose(fp);
+  return 0;
+}
+
+int pbwt_deserialize_gz(const char *path, pbwt *p) {
+  if (!path || !p)
+    return -1;
+
+  gzFile fp = gzopen(path, "rb");
+  if (fp == NULL)
+    return -1;
+
+  if (gzread(fp, &p->n_haps, sizeof(uint32_t)) != sizeof(uint32_t))
+    goto error;
+  if (gzread(fp, &p->n_sites, sizeof(uint32_t)) != sizeof(uint32_t))
+    goto error;
+
+  p->cols.n = p->n_sites + 1;
+  p->cols.m = p->n_sites + 1;
+  p->cols.a = (pbwt_col *)malloc(sizeof(pbwt_col) * p->cols.n);
+
+  for (size_t i = 0; i < p->cols.n; i++) {
+    if (pbwt_col_deserialize_gz(fp, &p->cols.a[i]) != 0)
+      goto error;
+  }
+
+  if (phi_deserialize_gz(&p->phi, fp) != 0)
+    goto error;
+
+  gzclose(fp);
+  return 0;
+
+error:
+  gzclose(fp);
+  return -1;
+}
+
 int pbwt_serialize(FILE *fp, const pbwt *p) {
   if (!fp || !p)
     return -1;

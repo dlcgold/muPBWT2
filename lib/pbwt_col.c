@@ -233,3 +233,44 @@ int pbwt_col_deserialize(FILE *fp, pbwt_col *col) {
 
   return 0;
 }
+int pbwt_col_serialize_gz(gzFile fp, const pbwt_col *col) {
+  if (!fp || !col)
+    return -1;
+
+  c_arr_serialize_gz(fp, &col->p);
+  c_arr_serialize_gz(fp, &col->uv);
+  c_arr_serialize_gz(fp, &col->t);
+  c_arr_serialize_gz(fp, &col->b_pa);
+  c_arr_serialize_gz(fp, &col->e_pa);
+  c_arr_serialize_gz(fp, &col->b_da);
+
+  gzwrite(fp, &col->zero, sizeof(bool));
+  gzwrite(fp, &col->n_zeros, sizeof(uint32_t));
+
+  return 0;
+}
+
+int pbwt_col_deserialize_gz(gzFile fp, pbwt_col *col) {
+  if (!fp || !col)
+    return -1;
+
+  if (c_arr_deserialize_inplace_gz(fp, &col->p) != 0)
+    return -1;
+  if (c_arr_deserialize_inplace_gz(fp, &col->uv) != 0)
+    return -1;
+  if (c_arr_deserialize_inplace_gz(fp, &col->t) != 0)
+    return -1;
+  if (c_arr_deserialize_inplace_gz(fp, &col->b_pa) != 0)
+    return -1;
+  if (c_arr_deserialize_inplace_gz(fp, &col->e_pa) != 0)
+    return -1;
+  if (c_arr_deserialize_inplace_gz(fp, &col->b_da) != 0)
+    return -1;
+
+  if (gzread(fp, &col->zero, sizeof(bool)) != sizeof(bool))
+    return -1;
+  if (gzread(fp, &col->n_zeros, sizeof(uint32_t)) != sizeof(uint32_t))
+    return -1;
+
+  return 0;
+}

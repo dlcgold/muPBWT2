@@ -254,3 +254,41 @@ c_arr *c_arr_deserialize(FILE *fp) {
 
   return arr;
 }
+
+int c_arr_serialize_gz(gzFile fp, const c_arr *arr) {
+  uint64_t n = arr->n;
+  uint8_t bits = arr->bits;
+  uint64_t bytes_to_write = ((n * bits) + 7) / 8;
+
+  gzwrite(fp, &n, sizeof(uint64_t));
+  gzwrite(fp, &bits, sizeof(uint8_t));
+  gzwrite(fp, &bytes_to_write, sizeof(uint64_t));
+  if (bytes_to_write > 0) {
+    gzwrite(fp, arr->data, (unsigned int)bytes_to_write);
+  }
+  return 0;
+}
+
+int c_arr_deserialize_inplace_gz(gzFile fp, c_arr *arr) {
+  uint64_t n, bytes_len;
+  uint8_t bits;
+
+  if (gzread(fp, &n, sizeof(uint64_t)) != sizeof(uint64_t))
+    return -1;
+  if (gzread(fp, &bits, sizeof(uint8_t)) != sizeof(uint8_t))
+    return -1;
+  if (gzread(fp, &bytes_len, sizeof(uint64_t)) != sizeof(uint64_t))
+    return -1;
+
+  arr->n = (size_t)n;
+  arr->bits = bits;
+
+  uint64_t n_words = (n * bits + 31) / 32;
+  arr->data = (uint32_t *)calloc(n_words + 1, sizeof(uint32_t));
+
+  if (bytes_len > 0) {
+    if (gzread(fp, arr->data, (unsigned int)bytes_len) != (int)bytes_len)
+      return -1;
+  }
+  return 0;
+}

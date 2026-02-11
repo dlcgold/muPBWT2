@@ -8,6 +8,8 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <zlib.h>
+
 typedef struct {
   uint32_t *data;
   size_t n;
@@ -42,6 +44,8 @@ static void print_c_arr_as_penta(const c_arr *a) {
 
 int c_arr_serialize(const c_arr *arr, FILE *fp);
 c_arr *c_arr_deserialize(FILE *fp);
+int c_arr_serialize_gz(gzFile fp, const c_arr *arr);
+int c_arr_deserialize_inplace_gz(gzFile fp, c_arr *arr);
 
 static size_t c_arr_buffer_bytes(const c_arr *a) {
   if (a->n == 0 || a->bits == 0)

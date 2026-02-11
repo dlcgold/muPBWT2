@@ -4,6 +4,7 @@
 
 #include "c_arr.h"
 #include "kvec.h"
+#include "zlib.h"
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -39,6 +40,9 @@ void free_pbwt_col(pbwt_col *col);
 
 int pbwt_col_serialize(FILE *fp, const pbwt_col *col);
 int pbwt_col_deserialize(FILE *fp, pbwt_col *col);
+
+int pbwt_col_serialize_gz(gzFile fp, const pbwt_col *col);
+int pbwt_col_deserialize_gz(gzFile fp, pbwt_col *col);
 
 static double pbwt_col_size_mb(const pbwt_col *col) {
   if (!col)

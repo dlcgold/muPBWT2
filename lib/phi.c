@@ -208,3 +208,56 @@ int phi_deserialize(phi *p, FILE *fp) {
 
   return 0;
 }
+
+int phi_serialize_gz(const phi *p, gzFile fp) {
+  if (!fp || !p)
+    return -1;
+
+  gzwrite(fp, &p->n_h, sizeof(uint32_t));
+  gzwrite(fp, &p->n_w, sizeof(uint32_t));
+
+  for (uint32_t i = 0; i < p->n_h; i++) {
+    c_arr_serialize_gz(fp, &p->phi_pos[i]);
+    c_arr_serialize_gz(fp, &p->phi_inv_pos[i]);
+    c_arr_serialize_gz(fp, &p->phi_supp[i]);
+    c_arr_serialize_gz(fp, &p->phi_inv_supp[i]);
+    c_arr_serialize_gz(fp, &p->phi_l_supp[i]);
+  }
+
+  return 0;
+}
+int phi_deserialize_gz(phi *p, gzFile fp) {
+  if (!fp || !p)
+    return -1;
+
+  if (gzread(fp, &p->n_h, sizeof(uint32_t)) != sizeof(uint32_t))
+    return -1;
+  if (gzread(fp, &p->n_w, sizeof(uint32_t)) != sizeof(uint32_t))
+    return -1;
+
+  p->phi_pos = (c_arr *)malloc(p->n_h * sizeof(c_arr));
+  p->phi_inv_pos = (c_arr *)malloc(p->n_h * sizeof(c_arr));
+  p->phi_supp = (c_arr *)malloc(p->n_h * sizeof(c_arr));
+  p->phi_inv_supp = (c_arr *)malloc(p->n_h * sizeof(c_arr));
+  p->phi_l_supp = (c_arr *)malloc(p->n_h * sizeof(c_arr));
+
+  if (!p->phi_pos || !p->phi_inv_pos || !p->phi_supp || !p->phi_inv_supp ||
+      !p->phi_l_supp) {
+    return -1;
+  }
+
+  for (uint32_t i = 0; i < p->n_h; i++) {
+    if (c_arr_deserialize_inplace_gz(fp, &p->phi_pos[i]) != 0)
+      return -1;
+    if (c_arr_deserialize_inplace_gz(fp, &p->phi_inv_pos[i]) != 0)
+      return -1;
+    if (c_arr_deserialize_inplace_gz(fp, &p->phi_supp[i]) != 0)
+      return -1;
+    if (c_arr_deserialize_inplace_gz(fp, &p->phi_inv_supp[i]) != 0)
+      return -1;
+    if (c_arr_deserialize_inplace_gz(fp, &p->phi_l_supp[i]) != 0)
+      return -1;
+  }
+
+  return 0;
+}

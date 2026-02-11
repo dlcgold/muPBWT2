@@ -39,17 +39,21 @@ int main(int argc, char **argv) {
 
     // print_pbwt(&pbwt);
     clock_t START = clock();
-    FILE *out = fopen(args.output_file, "wb");
-    if (!out) {
-      perror("fopen");
+    /* FILE *out = fopen(args.output_file, "wb"); */
+    /* if (!out) { */
+    /*   perror("fopen"); */
+    /*   return 1; */
+    /* } */
+    /* if (pbwt_serialize(out, &pbwt) != 0) { */
+    /*   fprintf(stderr, "Serialization error\n"); */
+    /*   fclose(out); */
+    /*   return 1; */
+    /* } */
+    if (pbwt_serialize_gz(args.output_file, &pbwt) != 0) {
+      fprintf(stderr, "Gzip Serialization error\n");
       return 1;
     }
-    if (pbwt_serialize(out, &pbwt) != 0) {
-      fprintf(stderr, "Serialization error\n");
-      fclose(out);
-      return 1;
-    }
-    fclose(out);
+    /* fclose(out); */
     fprintf(stderr, "mupbwt disk dump in %fs\n",
             (float)(clock() - START) / CLOCKS_PER_SEC);
     /* for (size_t i = 0; i < pbwt.n_sites; i++) { */
@@ -81,10 +85,13 @@ int main(int argc, char **argv) {
     fprintf(stderr, "mupbwt query with %d threads\n", args.threads);
     clock_t START = clock();
     pbwt pbwt;
-    FILE *in = fopen(args.input_file, "rb");
-    pbwt_deserialize(in, &pbwt);
-    fclose(in);
-
+    /* FILE *in = fopen(args.input_file, "rb"); */
+    /* pbwt_deserialize(in, &pbwt); */
+    /* fclose(in); */
+    if (pbwt_deserialize_gz(args.input_file, &pbwt) != 0) {
+      fprintf(stderr, "load error %s\n", args.input_file);
+      return 1;
+    }
     fprintf(stderr, "mupbwt load from disk in %fs\n",
             (float)(clock() - START) / CLOCKS_PER_SEC);
     struct timespec STARTM, ENDM;
@@ -109,9 +116,13 @@ int main(int argc, char **argv) {
     fprintf(stderr, "mupbwt stats with %d threads\n", args.threads);
     clock_t START = clock();
     pbwt pbwt;
-    FILE *in = fopen(args.input_file, "rb");
-    pbwt_deserialize(in, &pbwt);
-    fclose(in);
+    /* FILE *in = fopen(args.input_file, "rb"); */
+    /* pbwt_deserialize(in, &pbwt); */
+    /* fclose(in); */
+    if (pbwt_deserialize_gz(args.input_file, &pbwt) != 0) {
+      fprintf(stderr, "load error %s\n", args.input_file);
+      return 1;
+    }
 
     fprintf(stderr, "mupbwt load from disk in %fs\n",
             (float)(clock() - START) / CLOCKS_PER_SEC);

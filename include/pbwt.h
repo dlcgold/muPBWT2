@@ -12,6 +12,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <zlib.h>
 
 typedef struct {
   uint32_t n_haps;
@@ -52,6 +53,8 @@ void pbwt_query(const pbwt *pbwt, const char *filename, int threads);
 void free_pbwt(pbwt *p);
 int pbwt_serialize(FILE *fp, const pbwt *p);
 int pbwt_deserialize(FILE *fp, pbwt *p);
+int pbwt_serialize_gz(const char *path, const pbwt *p);
+int pbwt_deserialize_gz(const char *path, pbwt *p);
 void print_pbwt(const pbwt *p);
 void pbwt_opt(const char *filename, pbwt *pbwt);
 void print_pa(const pbwt *p, uint32_t c);
