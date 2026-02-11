@@ -1,20 +1,13 @@
 rule extractVerbose:
     input:
-        os.path.join(output_folder, "mupbwt", "{chr}", "make.time"),
-        os.path.join(output_folder, "mupbwt", "{chr}", "exe.time"),
-        os.path.join(output_folder, "mupbwtc", "{chr}", "make.time"),
-        os.path.join(output_folder, "mupbwtc", "{chr}", "exe.time"),
-        os.path.join(output_folder, "mupbwt12", "{chr}", "exe.time"),
-        os.path.join(output_folder, "mupbwtc12", "{chr}", "exe.time"),
-        time = os.path.join(output_folder, "{tool}", "{chr}", "{file}.time"),
-        nqueries = n_queries
+        time = os.path.join(output_folder, "{tool}", "{chr}", "{file}.time")
     output:
         os.path.join(output_folder, "{tool}", "{chr}", "{file}.time.csv")
     shell:
         """
-        python workflow/scripts/time_verbose_extractor.py {wildcards.tool} 4908 0 {wildcards.chr} {input.nqueries} < {input.time} > {output}
+        python workflow/scripts/time_verbose_extractor.py \
+        {wildcards.tool} 4908 0 {wildcards.chr} {n_queries} < {input.time} > {output}
         """
-
 rule mergeExeTime:
     input:
         expand(
