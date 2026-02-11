@@ -11,9 +11,9 @@ void build_phi(phi *phi, int_vec *supp_b, int_vec *supp_e, int_vec *supp_pa_b,
 
   phi->phi_pos = (c_arr *)malloc(n_h * sizeof(c_arr));
   phi->phi_inv_pos = (c_arr *)malloc(n_h * sizeof(c_arr));
-  phi->phi_supp = (c_arr *)malloc(n_h * sizeof(c_arr));
-  phi->phi_inv_supp = (c_arr *)malloc(n_h * sizeof(c_arr));
-  phi->phi_l_supp = (c_arr *)malloc(n_h * sizeof(c_arr));
+  phi->phi_supp = (c_arr_gen *)malloc(n_h * sizeof(c_arr_gen));
+  phi->phi_inv_supp = (c_arr_gen *)malloc(n_h * sizeof(c_arr_gen));
+  phi->phi_l_supp = (c_arr_gen *)malloc(n_h * sizeof(c_arr_gen));
 
   for (size_t i = 0; i < n_h; i++) {
 
@@ -34,27 +34,27 @@ void build_phi(phi *phi, int_vec *supp_b, int_vec *supp_e, int_vec *supp_pa_b,
     }
 
     if (supp_pa_b[i].n > 0) {
-      c_arr *s_pb = c_arr_from_kvec(supp_pa_b[i]);
+      c_arr_gen *s_pb = c_arr_gen_from_kvec(supp_pa_b[i]);
       phi->phi_supp[i] = *s_pb;
       free(s_pb);
     } else {
-      phi->phi_supp[i] = (c_arr){.data = NULL, .n = 0, .bits = 0};
+      phi->phi_supp[i] = (c_arr_gen){.data = NULL, .n = 0, .bits = 0};
     }
 
     if (supp_pa_e[i].n > 0) {
-      c_arr *s_pe = c_arr_from_kvec(supp_pa_e[i]);
+      c_arr_gen *s_pe = c_arr_gen_from_kvec(supp_pa_e[i]);
       phi->phi_inv_supp[i] = *s_pe;
       free(s_pe);
     } else {
-      phi->phi_inv_supp[i] = (c_arr){.data = NULL, .n = 0, .bits = 0};
+      phi->phi_inv_supp[i] = (c_arr_gen){.data = NULL, .n = 0, .bits = 0};
     }
 
     if (supp_da_b[i].n > 0) {
-      c_arr *l_b = c_arr_from_kvec(supp_da_b[i]);
+      c_arr_gen *l_b = c_arr_gen_from_kvec(supp_da_b[i]);
       phi->phi_l_supp[i] = *l_b;
       free(l_b);
     } else {
-      phi->phi_l_supp[i] = (c_arr){.data = NULL, .n = 0, .bits = 0};
+      phi->phi_l_supp[i] = (c_arr_gen){.data = NULL, .n = 0, .bits = 0};
     }
   }
 }
@@ -75,17 +75,17 @@ void phi_print(const phi *p) {
       printf("\n");
 
     if (p->phi_supp[i].n > 0)
-      c_arr_print(&p->phi_supp[i]);
+      c_arr_gen_print(&p->phi_supp[i]);
     else
       printf("\n");
 
     if (p->phi_inv_supp[i].n > 0)
-      c_arr_print(&p->phi_inv_supp[i]);
+      c_arr_gen_print(&p->phi_inv_supp[i]);
     else
       printf("\n");
 
     if (p->phi_l_supp[i].n > 0)
-      c_arr_print(&p->phi_l_supp[i]);
+      c_arr_gen_print(&p->phi_l_supp[i]);
     else
       printf("\n");
     printf("\n");
@@ -97,11 +97,11 @@ void phi_free(phi *p) {
     return;
 
   for (uint32_t i = 0; i < p->n_h; i++) {
-    c_arr_free(&p->phi_pos[i]);
-    c_arr_free(&p->phi_inv_pos[i]);
-    c_arr_free(&p->phi_supp[i]);
-    c_arr_free(&p->phi_inv_supp[i]);
-    c_arr_free(&p->phi_l_supp[i]);
+    c_arr_free_content(&p->phi_pos[i]);
+    c_arr_free_content(&p->phi_inv_pos[i]);
+    c_arr_gen_free(&p->phi_supp[i]);
+    c_arr_gen_free(&p->phi_inv_supp[i]);
+    c_arr_gen_free(&p->phi_l_supp[i]);
   }
 
   free(p->phi_pos);
@@ -122,7 +122,7 @@ void phi_free(phi *p) {
 uint32_t phi_f(const phi *p, uint32_t pa_v, uint32_t c) {
   uint32_t t_c = c_arr_rank(&p->phi_pos[pa_v], c);
   t_c -= (t_c == p->phi_supp[pa_v].n) & (t_c > 0);
-  return c_arr_get(&p->phi_supp[pa_v], t_c);
+  return c_arr_gen_get(&p->phi_supp[pa_v], t_c);
 }
 
 uint32_t phi_inv_f(const phi *p, uint32_t pa_v, uint32_t c) {
@@ -131,7 +131,7 @@ uint32_t phi_inv_f(const phi *p, uint32_t pa_v, uint32_t c) {
   t_c -= (t_c == p->phi_inv_supp[pa_v].n) & (t_c > 0);
   DBG("update rank_%d(%d) = %d", c, pa_v, t_c);
   DBG("ret = %d", c_arr_get(&p->phi_inv_supp[pa_v], t_c));
-  return c_arr_get(&p->phi_inv_supp[pa_v], t_c);
+  return c_arr_gen_get(&p->phi_inv_supp[pa_v], t_c);
 }
 
 uint32_t phi_l(const phi *p, uint32_t pa_v, uint32_t c) {
@@ -148,7 +148,7 @@ uint32_t phi_l(const phi *p, uint32_t pa_v, uint32_t c) {
                                        : 0) +
       ((t_c < p->phi_supp[pa_v].n - 1) ? 0 : e_c - e_c);
 
-  return c_arr_get(&p->phi_l_supp[pa_v], t_c) - (e_c - c);
+  return c_arr_gen_get(&p->phi_l_supp[pa_v], t_c) - (e_c - c);
 }
 
 int phi_serialize(const phi *p, FILE *fp) {
@@ -161,9 +161,9 @@ int phi_serialize(const phi *p, FILE *fp) {
   for (uint32_t i = 0; i < p->n_h; i++) {
     c_arr_serialize(&p->phi_pos[i], fp);
     c_arr_serialize(&p->phi_inv_pos[i], fp);
-    c_arr_serialize(&p->phi_supp[i], fp);
-    c_arr_serialize(&p->phi_inv_supp[i], fp);
-    c_arr_serialize(&p->phi_l_supp[i], fp);
+    c_arr_gen_serialize(&p->phi_supp[i], fp);
+    c_arr_gen_serialize(&p->phi_inv_supp[i], fp);
+    c_arr_gen_serialize(&p->phi_l_supp[i], fp);
   }
 
   return 0;
@@ -178,12 +178,13 @@ int phi_deserialize(phi *p, FILE *fp) {
 
   p->phi_pos = (c_arr *)malloc(p->n_h * sizeof(c_arr));
   p->phi_inv_pos = (c_arr *)malloc(p->n_h * sizeof(c_arr));
-  p->phi_supp = (c_arr *)malloc(p->n_h * sizeof(c_arr));
-  p->phi_inv_supp = (c_arr *)malloc(p->n_h * sizeof(c_arr));
-  p->phi_l_supp = (c_arr *)malloc(p->n_h * sizeof(c_arr));
+  p->phi_supp = (c_arr_gen *)malloc(p->n_h * sizeof(c_arr));
+  p->phi_inv_supp = (c_arr_gen *)malloc(p->n_h * sizeof(c_arr));
+  p->phi_l_supp = (c_arr_gen *)malloc(p->n_h * sizeof(c_arr));
 
   for (uint32_t i = 0; i < p->n_h; i++) {
     c_arr *tmp;
+    c_arr_gen *tmpg;
 
     tmp = c_arr_deserialize(fp);
     p->phi_pos[i] = *tmp;
@@ -193,17 +194,17 @@ int phi_deserialize(phi *p, FILE *fp) {
     p->phi_inv_pos[i] = *tmp;
     free(tmp);
 
-    tmp = c_arr_deserialize(fp);
-    p->phi_supp[i] = *tmp;
-    free(tmp);
+    tmpg = c_arr_gen_deserialize(fp);
+    p->phi_supp[i] = *tmpg;
+    free(tmpg);
 
-    tmp = c_arr_deserialize(fp);
-    p->phi_inv_supp[i] = *tmp;
-    free(tmp);
+    tmpg = c_arr_gen_deserialize(fp);
+    p->phi_inv_supp[i] = *tmpg;
+    free(tmpg);
 
-    tmp = c_arr_deserialize(fp);
-    p->phi_l_supp[i] = *tmp;
-    free(tmp);
+    tmpg = c_arr_gen_deserialize(fp);
+    p->phi_l_supp[i] = *tmpg;
+    free(tmpg);
   }
 
   return 0;

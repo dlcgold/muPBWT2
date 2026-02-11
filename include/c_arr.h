@@ -8,10 +8,22 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+// typedef struct {
+//   uint32_t *data;
+//   size_t n;
+//   uint8_t bits;
+// } c_arr;
+#define K_BLOCK_SHIFT 5
+#define K_BLOCK_SIZE (1U << K_BLOCK_SHIFT)
+#define K_BLOCK_MASK (K_BLOCK_SIZE - 1)
+#define SAFE_MASK(bits) ((bits) == 32 ? 0xFFFFFFFFU : (1U << (bits)) - 1)
+
 typedef struct {
   uint32_t *data;
+  uint32_t *anchors;
   size_t n;
   uint8_t bits;
+  uint8_t k_shift;
 } c_arr;
 
 c_arr *c_arr_create(size_t n, uint32_t max_val);
@@ -20,6 +32,7 @@ c_arr *c_arr_from_kvec(const int_vec kv);
 c_arr *c_arr_from_array_max(const uint32_t *a, size_t n, uint32_t max_val);
 c_arr *c_arr_from_kvec_max(const int_vec kv, uint32_t max_val);
 void c_arr_free(c_arr *a);
+void c_arr_free_content(c_arr *a);
 void c_arr_set(c_arr *a, size_t i, uint32_t val);
 uint32_t c_arr_get(const c_arr *a, size_t i);
 bool c_arr_equal(const c_arr *a, const c_arr *b);
@@ -77,5 +90,14 @@ static double c_arr_size_mb(const c_arr *a) {
   size_t total_bytes = struct_size + buffer_size;
 
   return (double)total_bytes / (1024.0 * 1024.0);
+}
+static uint8_t calc_bits(uint32_t max_val) {
+  return max_val == 0 ? 1 : (uint8_t)(floor(log2(max_val)) + 1);
+}
+
+static uint8_t get_bits_needed(uint32_t max_val) {
+  if (max_val == 0)
+    return 1;
+  return (uint8_t)(32 - __builtin_clz(max_val));
 }
 #endif

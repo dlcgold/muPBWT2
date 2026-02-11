@@ -252,8 +252,8 @@ uv_res get_uv(const pbwt_col *col, uint32_t r) {
   if (r == 0)
     return (uv_res){0, 0};
 
-  uint32_t a = c_arr_get(&col->uv, r);
-  uint32_t b = c_arr_get(&col->uv, r - 1);
+  uint32_t a = c_arr_gen_get(&col->uv, r);
+  uint32_t b = c_arr_gen_get(&col->uv, r - 1);
 
   uint32_t u, v;
   if (r & 1) {
@@ -658,15 +658,6 @@ void free_pbwt(pbwt *p) {
     free_pbwt_col(&p->cols.a[i]);
   }
   kv_destroy(p->cols);
-
-  /* for (uint32_t i = 0; i < p->n_sites; i++) { */
-  /*   free_pbwt_col(&p->cols.a[i]); */
-  /* } */
-  /**/
-  /* free(p->cols.a); */
-  /* p->cols.a = NULL; */
-  /* p->cols.n = 0; */
-  /* p->cols.m = 0; */
   phi_free(&p->phi);
   p->n_haps = 0;
   p->n_sites = 0;

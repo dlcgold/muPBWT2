@@ -2,15 +2,16 @@
 #define PHI_H
 
 #include "c_arr.h"
+#include "c_arr_gen.h"
 #include "kvec.h"
 #include "utils.h"
 
 typedef struct {
   c_arr *phi_pos;
   c_arr *phi_inv_pos;
-  c_arr *phi_supp;
-  c_arr *phi_inv_supp;
-  c_arr *phi_l_supp;
+  c_arr_gen *phi_supp;
+  c_arr_gen *phi_inv_supp;
+  c_arr_gen *phi_l_supp;
   uint32_t n_h;
   uint32_t n_w;
 } phi;
@@ -40,9 +41,9 @@ static double phi_size_mb(const phi *p) {
 
     total_mb += c_arr_size_mb(&p->phi_pos[i]);
     total_mb += c_arr_size_mb(&p->phi_inv_pos[i]);
-    total_mb += c_arr_size_mb(&p->phi_supp[i]);
-    total_mb += c_arr_size_mb(&p->phi_inv_supp[i]);
-    total_mb += c_arr_size_mb(&p->phi_l_supp[i]);
+    total_mb += c_arr_gen_size_mb(&p->phi_supp[i]);
+    total_mb += c_arr_gen_size_mb(&p->phi_inv_supp[i]);
+    total_mb += c_arr_gen_size_mb(&p->phi_l_supp[i]);
   }
 
   return total_mb;

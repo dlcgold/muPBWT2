@@ -1,5 +1,6 @@
 #include "pbwt_col.h"
 #include "c_arr.h"
+#include "c_arr_gen.h"
 #include "kvec.h"
 #include "utils.h"
 #include <stdio.h>
@@ -113,9 +114,9 @@ pbwt_col build_col(const uint8_t *c, const uint32_t *pa, const uint32_t *da,
   col.p = *tm;
   free(tm);
   kv_destroy(p);
-  tm = c_arr_from_kvec(uv);
-  col.uv = *tm;
-  free(tm);
+  c_arr_gen *tmg = c_arr_gen_from_kvec(uv);
+  col.uv = *tmg;
+  free(tmg);
   kv_destroy(uv);
   tm = c_arr_from_kvec(t);
   col.t = *tm;
@@ -146,7 +147,7 @@ void print_pbwt_col(const pbwt_col *col, uint32_t n_h) {
   c_arr_print(&col->p);
 
   printf("uv:\n");
-  c_arr_print(&col->uv);
+  c_arr_gen_print(&col->uv);
 
   printf("t:\n");
   c_arr_print(&col->t);
@@ -164,19 +165,19 @@ void free_pbwt_col(pbwt_col *col) {
   if (!col)
     return;
 
-  c_arr_free(&col->p);
-  c_arr_free(&col->uv);
-  c_arr_free(&col->t);
-  c_arr_free(&col->b_pa);
-  c_arr_free(&col->b_da);
-  c_arr_free(&col->e_pa);
+  c_arr_free_content(&col->p);
+  c_arr_gen_free(&col->uv);
+  c_arr_free_content(&col->t);
+  c_arr_free_content(&col->b_pa);
+  c_arr_free_content(&col->b_da);
+  c_arr_free_content(&col->e_pa);
 }
 int pbwt_col_serialize(FILE *fp, const pbwt_col *col) {
   if (!fp || !col)
     return -1;
 
   c_arr_serialize(&col->p, fp);
-  c_arr_serialize(&col->uv, fp);
+  c_arr_gen_serialize(&col->uv, fp);
   c_arr_serialize(&col->t, fp);
   c_arr_serialize(&col->b_pa, fp);
   c_arr_serialize(&col->e_pa, fp);
@@ -194,16 +195,17 @@ int pbwt_col_deserialize(FILE *fp, pbwt_col *col) {
     return -1;
 
   c_arr *tmp;
+  c_arr_gen *tmpg;
 
   if (!(tmp = c_arr_deserialize(fp)))
     return -1;
   col->p = *tmp;
   free(tmp);
 
-  if (!(tmp = c_arr_deserialize(fp)))
+  if (!(tmpg = c_arr_gen_deserialize(fp)))
     return -1;
-  col->uv = *tmp;
-  free(tmp);
+  col->uv = *tmpg;
+  free(tmpg);
 
   if (!(tmp = c_arr_deserialize(fp)))
     return -1;

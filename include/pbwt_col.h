@@ -3,6 +3,8 @@
 #define PBWT_COL_H
 
 #include "c_arr.h"
+#include "c_arr_gen.h"
+
 #include "kvec.h"
 #include <stdbool.h>
 #include <stdint.h>
@@ -19,7 +21,7 @@ typedef struct {
   uint32_t n_zeros;
 
   c_arr p;
-  c_arr uv;
+  c_arr_gen uv;
 
   c_arr t;
 
@@ -47,7 +49,7 @@ static double pbwt_col_size_mb(const pbwt_col *col) {
   size_t total_bytes = sizeof(pbwt_col);
 
   total_bytes += c_arr_buffer_bytes(&col->p);
-  total_bytes += c_arr_buffer_bytes(&col->uv);
+  total_bytes += c_arr_gen_buffer_bytes(&col->uv);
   total_bytes += c_arr_buffer_bytes(&col->t);
   total_bytes += c_arr_buffer_bytes(&col->b_pa);
   total_bytes += c_arr_buffer_bytes(&col->b_da);
