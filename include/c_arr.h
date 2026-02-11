@@ -24,7 +24,8 @@ c_arr *c_arr_from_kvec_max(const int_vec kv, uint32_t max_val);
 void c_arr_free(c_arr *a);
 void c_arr_set(c_arr *a, size_t i, uint32_t val);
 // uint32_t c_arr_get(const c_arr *a, size_t i);
-static inline uint32_t c_arr_get(const c_arr *arr, size_t i) {
+static inline __attribute__((always_inline)) uint32_t
+c_arr_get(const c_arr *arr, size_t i) {
   if (i >= arr->n)
     return 0;
   size_t bit_pos = i * arr->bits;

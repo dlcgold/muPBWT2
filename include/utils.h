@@ -106,7 +106,10 @@ static void sort_int_vec(int_vec *v) {
   }
 }
 
-static inline uint8_t get_ns(bool z, uint32_t r) { return (r & 1) ^ (!z); }
+static inline __attribute__((always_inline)) uint8_t get_ns(bool z,
+                                                            uint32_t r) {
+  return (r & 1) ^ (!z);
+}
 
 typedef struct {
   uint32_t i;

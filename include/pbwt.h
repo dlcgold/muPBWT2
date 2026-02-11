@@ -58,7 +58,8 @@ uv_res get_uv(const pbwt_col *col, uint32_t r);
 //
 //   return (uint32_t)pos;
 // }
-static inline uint32_t get_r(const pbwt_col *col, uint32_t i) {
+static inline __attribute__((always_inline)) uint32_t get_r(const pbwt_col *col,
+                                                            uint32_t i) {
   const c_arr *p = &col->p;
   uint32_t n = (uint32_t)p->n;
   if (n == 0)
