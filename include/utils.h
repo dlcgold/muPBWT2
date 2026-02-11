@@ -94,40 +94,6 @@ static void print_kvec_uint32(const int_vec *v) {
   printf("\n");
 }
 
-static int int_vec_serialize(const int_vec *v, FILE *fp) {
-  if (!v || !fp)
-    return -1;
-
-  if (fwrite(&v->n, sizeof(v->n), 1, fp) != 1)
-    return -1;
-
-  if (v->n > 0) {
-    if (fwrite(v->a, sizeof(uint32_t), v->n, fp) != v->n)
-      return -1;
-  }
-
-  return 0;
-}
-
-static int int_vec_deserialize(FILE *fp, int_vec *v) {
-  if (!v || !fp)
-    return -1;
-
-  size_t n;
-  if (fread(&n, sizeof(n), 1, fp) != 1)
-    return -1;
-
-  kv_init(*v);
-  if (n > 0) {
-    kv_resize(uint32_t, *v, n);
-    v->n = n;
-    if (fread(v->a, sizeof(uint32_t), n, fp) != n)
-      return -1;
-  }
-
-  return 0;
-}
-
 static int cmp_uint32_t(const void *a, const void *b) {
   uint32_t ua = *(const uint32_t *)a;
   uint32_t ub = *(const uint32_t *)b;
@@ -141,26 +107,6 @@ static void sort_int_vec(int_vec *v) {
 }
 
 static inline uint8_t get_ns(bool z, uint32_t r) { return (r & 1) ^ (!z); }
-
-static uint32_t rank(const int_vec *a, uint32_t v) {
-  if (!a || a->n == 0)
-    return 0;
-
-  ssize_t l = 0;
-  ssize_t r = (ssize_t)a->n - 1;
-  ssize_t ret = -1;
-
-  while (l <= r) {
-    ssize_t m = l + ((r - l) >> 1);
-
-    ssize_t cond = (a->a[m] < v);
-    ret = cond ? m : ret;
-    l = cond ? m + 1 : l;
-    r = cond ? r : m - 1;
-  }
-
-  return (ret == -1) ? 0 : (uint32_t)(ret + 1);
-}
 
 typedef struct {
   uint32_t i;

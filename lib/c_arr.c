@@ -114,26 +114,26 @@ void c_arr_print(const c_arr *a) {
 }
 
 uint32_t c_arr_rank(const c_arr *a, uint32_t v) {
-
   if (!a || a->n == 0)
     return 0;
 
-  int l = 0;
-  int r = (int)a->n - 1;
-  int ret = -1;
+  size_t pos = 0;
+  size_t n = a->n;
+  size_t step = 1ULL << (31 - __builtin_clz((uint32_t)n));
 
-  while (l <= r) {
-    int m = l + (r - l) / 2;
-    uint32_t m_v = c_arr_get(a, m);
-    if (m_v < v) {
-      ret = m;
-      l = m + 1;
-    } else {
-      r = m - 1;
+  if (c_arr_get(a, 0) >= v)
+    return 0;
+
+  for (; step > 0; step >>= 1) {
+    size_t next_pos = pos + step;
+    if (next_pos < n) {
+      if (c_arr_get(a, next_pos) < v) {
+        pos = next_pos;
+      }
     }
   }
 
-  return (ret == -1) ? 0 : (uint32_t)(ret + 1);
+  return (uint32_t)(pos + 1);
 }
 
 int c_arr_serialize(const c_arr *arr, FILE *fp) {

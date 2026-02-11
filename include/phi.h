@@ -6,11 +6,11 @@
 #include "utils.h"
 
 typedef struct {
-  int_vec *phi_pos;
-  int_vec *phi_inv_pos;
-  int_vec *phi_supp;
-  int_vec *phi_inv_supp;
-  int_vec *phi_l_supp;
+  c_arr *phi_pos;
+  c_arr *phi_inv_pos;
+  c_arr *phi_supp;
+  c_arr *phi_inv_supp;
+  c_arr *phi_l_supp;
   uint32_t n_h;
   uint32_t n_w;
 } phi;

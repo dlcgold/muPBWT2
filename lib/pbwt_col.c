@@ -1,4 +1,5 @@
 #include "pbwt_col.h"
+#include "c_arr.h"
 #include "kvec.h"
 #include "utils.h"
 #include <stdio.h>
@@ -10,13 +11,18 @@ pbwt_col build_col(const uint8_t *c, const uint32_t *pa, const uint32_t *da,
   uint32_t count1 = 0;
   uint32_t u = 0, v = 0;
 
-  pbwt_col col;
-  kv_init(col.p);
-  kv_init(col.uv);
-  kv_init(col.t);
-  kv_init(col.b_pa);
-  kv_init(col.e_pa);
-  kv_init(col.b_da);
+  int_vec p;
+  kv_init(p);
+  int_vec uv;
+  kv_init(uv);
+  int_vec t;
+  kv_init(t);
+  int_vec b_pa;
+  kv_init(b_pa);
+  int_vec e_pa;
+  kv_init(e_pa);
+  int_vec b_da;
+  kv_init(b_da);
 
   bool start = true;
 
@@ -72,33 +78,61 @@ pbwt_col build_col(const uint8_t *c, const uint32_t *pa, const uint32_t *da,
     if (i == n_h - 1 || c[pa[i]] != c[pa[i + 1]]) {
 
       if (pusho) {
-        kv_push(uint32_t, col.p, p_tmp);
-        kv_push(uint32_t, col.uv, v);
+        kv_push(uint32_t, p, p_tmp);
+        kv_push(uint32_t, uv, v);
         bool tmp = pusho;
         pusho = pushz;
         pushz = tmp;
       } else {
-        kv_push(uint32_t, col.p, p_tmp);
-        kv_push(uint32_t, col.uv, u);
+        kv_push(uint32_t, p, p_tmp);
+        kv_push(uint32_t, uv, u);
         bool tmp = pusho;
         pusho = pushz;
         pushz = tmp;
       }
 
       if (i + 1 != n_h && da[i + 1] < da[tmp_thr])
-        kv_push(uint32_t, col.t, i + 1);
+        kv_push(uint32_t, t, i + 1);
       else
-        kv_push(uint32_t, col.t, tmp_thr);
+        kv_push(uint32_t, t, tmp_thr);
 
-      kv_push(uint32_t, col.b_pa, tmp_beg);
-      kv_push(uint32_t, col.e_pa, pa[i]);
-      kv_push(uint32_t, col.b_da, tmp_lcp);
+      kv_push(uint32_t, b_pa, tmp_beg);
+      kv_push(uint32_t, e_pa, pa[i]);
+      kv_push(uint32_t, b_da, tmp_lcp);
 
       begrun = true;
     }
   }
+  pbwt_col col;
   col.zero = start;
   col.n_zeros = count0;
+
+  c_arr *tm;
+
+  tm = c_arr_from_kvec(p);
+  col.p = *tm;
+  free(tm);
+  kv_destroy(p);
+  tm = c_arr_from_kvec(uv);
+  col.uv = *tm;
+  free(tm);
+  kv_destroy(uv);
+  tm = c_arr_from_kvec(t);
+  col.t = *tm;
+  free(tm);
+  kv_destroy(t);
+  tm = c_arr_from_kvec(b_pa);
+  col.b_pa = *tm;
+  free(tm);
+  kv_destroy(b_pa);
+  tm = c_arr_from_kvec(e_pa);
+  col.e_pa = *tm;
+  free(tm);
+  kv_destroy(e_pa);
+  tm = c_arr_from_kvec(b_da);
+  col.b_da = *tm;
+  free(tm);
+  kv_destroy(b_da);
 
   return col;
 }
@@ -109,47 +143,47 @@ void print_pbwt_col(const pbwt_col *col, uint32_t n_h) {
   printf("Having zero = %d, and zero_c = %d\n", col->zero, col->n_zeros);
 
   printf("p:\n");
-  print_kvec_uint32(&col->p);
+  c_arr_print(&col->p);
 
   printf("uv:\n");
-  print_kvec_uint32(&col->uv);
+  c_arr_print(&col->uv);
 
   printf("t:\n");
-  print_kvec_uint32(&col->t);
+  c_arr_print(&col->t);
 
   printf("b_pa:\n");
-  print_kvec_uint32(&col->b_pa);
+  c_arr_print(&col->b_pa);
 
   printf("e_pa:\n");
-  print_kvec_uint32(&col->e_pa);
+  c_arr_print(&col->e_pa);
 
   printf("b_da:\n");
-  print_kvec_uint32(&col->b_da);
+  c_arr_print(&col->b_da);
 }
 void free_pbwt_col(pbwt_col *col) {
   if (!col)
     return;
 
-  kv_destroy(col->p);
-  kv_destroy(col->uv);
-  kv_destroy(col->t);
-  kv_destroy(col->b_pa);
-  kv_destroy(col->b_da);
-  kv_destroy(col->e_pa);
+  c_arr_free(&col->p);
+  c_arr_free(&col->uv);
+  c_arr_free(&col->t);
+  c_arr_free(&col->b_pa);
+  c_arr_free(&col->b_da);
+  c_arr_free(&col->e_pa);
 }
-
 int pbwt_col_serialize(FILE *fp, const pbwt_col *col) {
   if (!fp || !col)
     return -1;
 
-  int_vec_serialize(&col->p, fp);
-  int_vec_serialize(&col->uv, fp);
-  int_vec_serialize(&col->t, fp);
-  int_vec_serialize(&col->b_pa, fp);
-  int_vec_serialize(&col->e_pa, fp);
-  int_vec_serialize(&col->b_da, fp);
+  c_arr_serialize(&col->p, fp);
+  c_arr_serialize(&col->uv, fp);
+  c_arr_serialize(&col->t, fp);
+  c_arr_serialize(&col->b_pa, fp);
+  c_arr_serialize(&col->e_pa, fp);
+  c_arr_serialize(&col->b_da, fp);
 
   fwrite(&col->zero, sizeof(bool), 1, fp);
+
   fwrite(&col->n_zeros, sizeof(uint32_t), 1, fp);
 
   return 0;
@@ -159,21 +193,41 @@ int pbwt_col_deserialize(FILE *fp, pbwt_col *col) {
   if (!fp || !col)
     return -1;
 
-  if (int_vec_deserialize(fp, &col->p) != 0)
+  c_arr *tmp;
+
+  if (!(tmp = c_arr_deserialize(fp)))
     return -1;
-  if (int_vec_deserialize(fp, &col->uv) != 0)
+  col->p = *tmp;
+  free(tmp);
+
+  if (!(tmp = c_arr_deserialize(fp)))
     return -1;
-  if (int_vec_deserialize(fp, &col->t) != 0)
+  col->uv = *tmp;
+  free(tmp);
+
+  if (!(tmp = c_arr_deserialize(fp)))
     return -1;
-  if (int_vec_deserialize(fp, &col->b_pa) != 0)
+  col->t = *tmp;
+  free(tmp);
+
+  if (!(tmp = c_arr_deserialize(fp)))
     return -1;
-  if (int_vec_deserialize(fp, &col->e_pa) != 0)
+  col->b_pa = *tmp;
+  free(tmp);
+
+  if (!(tmp = c_arr_deserialize(fp)))
     return -1;
-  if (int_vec_deserialize(fp, &col->b_da) != 0)
+  col->e_pa = *tmp;
+  free(tmp);
+
+  if (!(tmp = c_arr_deserialize(fp)))
     return -1;
+  col->b_da = *tmp;
+  free(tmp);
 
   if (fread(&col->zero, sizeof(bool), 1, fp) != 1)
     return -1;
+
   if (fread(&col->n_zeros, sizeof(uint32_t), 1, fp) != 1)
     return -1;
 

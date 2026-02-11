@@ -89,49 +89,23 @@ void pbwt_build(char *filename, pbwt *pbwt, int threads) {
     }
     free(gt_arr);
     pbwt_col col = build_col(c_col, pa, da, pbwt->n_haps);
-    /* for (size_t r = 0; r < col.p.n; r++) { */
-    /*   kv_push(uint32_t, supp_b[c_arr_get(&col.b_pa, r)], c); */
-    /*   kv_push(uint32_t, supp_e[c_arr_get(&col.e_pa, r)], c); */
-    /*   if (r == 0) { */
-    /*     kv_push(uint32_t, supp_pa_b[c_arr_get(&col.b_pa, r)], pbwt->n_haps);
-     */
-    /*     kv_push(uint32_t, supp_da_b[c_arr_get(&col.b_pa, r)], 0); */
-    /*   } else { */
-    /*     kv_push(uint32_t, supp_pa_b[c_arr_get(&col.b_pa, r)], */
-    /*             pa[c_arr_get(&col.p, r - 1)]); */
-    /*     kv_push(uint32_t, supp_da_b[c_arr_get(&col.b_pa, r)], */
-    /*             da[c_arr_get(&col.p, r)]); */
-    /*   } */
-    /*   if (r == col.p.n - 1) { */
-    /*     kv_push(uint32_t, supp_pa_e[c_arr_get(&col.e_pa, r)], pbwt->n_haps);
-     */
-    /*   } else { */
-    /*     kv_push(uint32_t, supp_pa_e[c_arr_get(&col.e_pa, r)], */
-    /*             pa[c_arr_get(&col.p, r + 1)]); */
-    /*   } */
-    /* } */
-
     for (size_t r = 0; r < col.p.n; r++) {
-      size_t b = col.b_pa.a[r];
-      size_t e = col.e_pa.a[r];
-      size_t prev_p = (r > 0) ? col.p.a[r - 1] : 0;
-      size_t curr_p = col.p.a[r];
-
-      kv_push(uint32_t, supp_b[b], c);
-      kv_push(uint32_t, supp_e[e], c);
-
+      kv_push(uint32_t, supp_b[c_arr_get(&col.b_pa, r)], c);
+      kv_push(uint32_t, supp_e[c_arr_get(&col.e_pa, r)], c);
       if (r == 0) {
-        kv_push(uint32_t, supp_pa_b[b], pbwt->n_haps);
-        kv_push(uint32_t, supp_da_b[b], 0);
+        kv_push(uint32_t, supp_pa_b[c_arr_get(&col.b_pa, r)], pbwt->n_haps);
+        kv_push(uint32_t, supp_da_b[c_arr_get(&col.b_pa, r)], 0);
       } else {
-        kv_push(uint32_t, supp_pa_b[b], pa[prev_p]);
-        kv_push(uint32_t, supp_da_b[b], da[curr_p]);
+        kv_push(uint32_t, supp_pa_b[c_arr_get(&col.b_pa, r)],
+                pa[c_arr_get(&col.p, r) - 1]);
+        kv_push(uint32_t, supp_da_b[c_arr_get(&col.b_pa, r)],
+                da[c_arr_get(&col.p, r)]);
       }
-
       if (r == col.p.n - 1) {
-        kv_push(uint32_t, supp_pa_e[e], pbwt->n_haps);
+        kv_push(uint32_t, supp_pa_e[c_arr_get(&col.e_pa, r)], pbwt->n_haps);
       } else {
-        kv_push(uint32_t, supp_pa_e[e], pa[col.p.a[r + 1]]);
+        kv_push(uint32_t, supp_pa_e[c_arr_get(&col.e_pa, r)],
+                pa[c_arr_get(&col.p, r + 1)]);
       }
     }
 
@@ -152,49 +126,26 @@ void pbwt_build(char *filename, pbwt *pbwt, int threads) {
   fprintf(stderr, "Building phi\n");
   memcpy(l_pa, pa, pbwt->n_haps * sizeof(uint32_t));
   memcpy(l_da, da, pbwt->n_haps * sizeof(uint32_t));
-  /* for (size_t r = 0; r < col.p.n; r++) { */
-  /*   kv_push(uint32_t, supp_b[c_arr_get(&col.b_pa, r)], c); */
-  /*   kv_push(uint32_t, supp_e[c_arr_get(&col.e_pa, r)], c); */
-  /*   if (r == 0) { */
-  /*     kv_push(uint32_t, supp_pa_b[c_arr_get(&col.b_pa, r)], pbwt->n_haps); */
-  /*     kv_push(uint32_t, supp_da_b[c_arr_get(&col.b_pa, r)], 0); */
-  /*   } else { */
-  /*     kv_push(uint32_t, supp_pa_b[c_arr_get(&col.b_pa, r)], */
-  /*             pa[c_arr_get(&col.p, r - 1)]); */
-  /*     kv_push(uint32_t, supp_da_b[c_arr_get(&col.b_pa, r)], */
-  /*             da[c_arr_get(&col.p, r)]); */
-  /*   } */
-  /*   if (r == col.p.n - 1) { */
-  /*     kv_push(uint32_t, supp_pa_e[c_arr_get(&col.e_pa, r)], pbwt->n_haps); */
-  /*   } else { */
-  /*     kv_push(uint32_t, supp_pa_e[c_arr_get(&col.e_pa, r)], */
-  /*             pa[c_arr_get(&col.p, r + 1)]); */
-  /*   } */
-  /* } */
-
   for (size_t r = 0; r < col.p.n; r++) {
-    size_t b = col.b_pa.a[r];
-    size_t e = col.e_pa.a[r];
-    size_t prev_p = (r > 0) ? col.p.a[r - 1] : 0;
-    size_t curr_p = col.p.a[r];
-
-    kv_push(uint32_t, supp_b[b], c);
-    kv_push(uint32_t, supp_e[e], c);
-
+    kv_push(uint32_t, supp_b[c_arr_get(&col.b_pa, r)], c);
+    kv_push(uint32_t, supp_e[c_arr_get(&col.e_pa, r)], c);
     if (r == 0) {
-      kv_push(uint32_t, supp_pa_b[b], pbwt->n_haps);
-      kv_push(uint32_t, supp_da_b[b], 0);
+      kv_push(uint32_t, supp_pa_b[c_arr_get(&col.b_pa, r)], pbwt->n_haps);
+      kv_push(uint32_t, supp_da_b[c_arr_get(&col.b_pa, r)], 0);
     } else {
-      kv_push(uint32_t, supp_pa_b[b], pa[prev_p]);
-      kv_push(uint32_t, supp_da_b[b], da[curr_p]);
+      kv_push(uint32_t, supp_pa_b[c_arr_get(&col.b_pa, r)],
+              pa[c_arr_get(&col.p, r) - 1]);
+      kv_push(uint32_t, supp_da_b[c_arr_get(&col.b_pa, r)],
+              da[c_arr_get(&col.p, r)]);
     }
-
     if (r == col.p.n - 1) {
-      kv_push(uint32_t, supp_pa_e[e], pbwt->n_haps);
+      kv_push(uint32_t, supp_pa_e[c_arr_get(&col.e_pa, r)], pbwt->n_haps);
     } else {
-      kv_push(uint32_t, supp_pa_e[e], pa[col.p.a[r + 1]]);
+      kv_push(uint32_t, supp_pa_e[c_arr_get(&col.e_pa, r)],
+              pa[c_arr_get(&col.p, r + 1)]);
     }
   }
+
   for (size_t i = 0; i < pbwt->n_haps; i++) {
     if (i == 0) {
       if (supp_pa_b[l_pa[i]].n == 0 ||
@@ -291,174 +242,134 @@ void pbwt_update(uint8_t *col, uint32_t **pa, uint32_t **da, uint32_t n_h) {
   *pa = n_pa;
 }
 
+void get_pbwt_col(uint8_t *col, uint32_t **pa, uint8_t **p_col, uint32_t n_h) {
+  for (size_t i = 0; i < n_h; i++) {
+    (*p_col)[i] = col[(*pa)[i]];
+  }
+}
+
 uv_res get_uv(const pbwt_col *col, uint32_t r) {
   if (r == 0)
     return (uv_res){0, 0};
 
-  uint32_t a = col->uv.a[r];
-  uint32_t b = col->uv.a[r - 1];
+  uint32_t a = c_arr_get(&col->uv, r);
+  uint32_t b = c_arr_get(&col->uv, r - 1);
 
-  uint32_t u = b ^ ((b ^ a) & (r & 1 ? 1U : 0));
-  uint32_t v = a ^ ((a ^ b) & (r & 1 ? 1U : 0));
+  uint32_t u, v;
+  if (r & 1) {
+    u = a;
+    v = b;
+  } else {
+    u = b;
+    v = a;
+  }
 
-  uint32_t swap_mask = (uint32_t)(!col->zero);
-  return (uv_res){(u & ~swap_mask) | (v & swap_mask),
-                  (v & ~swap_mask) | (u & swap_mask)};
+  if (!col->zero) {
+    return (uv_res){v, u};
+  }
+
+  return (uv_res){u, v};
 }
 
 uint32_t get_r(const pbwt_col *col, uint32_t i) {
-  if (col->p.n == 0)
+  const c_arr *p = &col->p;
+  size_t n = p->n;
+  if (n == 0)
     return 0;
 
-  size_t l = 0;
-  size_t r = col->p.n - 1;
-  size_t pos = 0;
+  if (i < c_arr_get(p, 0))
+    return 0;
+  if (i >= c_arr_get(p, n - 1))
+    return (uint32_t)(n - 1);
 
-  uint32_t last = col->p.a[col->p.n - 1];
-  pos = col->p.n - 1;
-  pos = pos - ((i < last) ? (pos) : 0);
-  if (i < last) {
-    l = 0;
-    r = col->p.n - 1;
-    while (l <= r) {
-      size_t m = l + ((r - l) >> 1);
-      uint32_t val = col->p.a[m];
-      size_t take_left = (val > i);
-      size_t take_right = !take_left;
-      pos = take_right ? m : pos;
-      l = take_right ? m + 1 : l;
-      r = take_left ? m - 1 : r;
+  size_t pos = 0;
+  size_t step = 1ULL << (63 - __builtin_clzl(n));
+
+  for (; step > 0; step >>= 1) {
+    size_t next_pos = pos + step;
+    if (next_pos < n) {
+      uint32_t val = c_arr_get(p, next_pos);
+      if (val <= i) {
+        pos = next_pos;
+      }
     }
   }
 
   return (uint32_t)pos;
 }
-#if 0
-uint32_t pbwt_lce(const pbwt *pbwt, uint32_t i1, uint32_t r1, uint32_t i2,
-                  uint32_t r2, uint32_t c_start) {
-  uint32_t c = c_start;
 
-  uint32_t p1 = i1, pr1 = r1;
-  uint32_t p2 = i2, pr2 = r2;
-
-  const pbwt_col *col = &pbwt->cols.a[c];
-  uint32_t bit1 = c_bv_get(&col->b_bits, r1);
-  uint32_t bit2 = c_bv_get(&col->b_bits, r2);
-
-  /* printf("%d: (%d, %d) -> %d vs (%d, %d)-> %d\n", c, i1, r1, bit1, i2, r2, */
-  /*        bit2); */
-
-  if (bit1 != bit2)
-    return 0;
-
-  uint32_t len = 1;
-  while (c > 0) {
-
-    map_res m1 = pbwt_back(pbwt, p1, pr1, c);
-    map_res m2 = pbwt_back(pbwt, p2, pr2, c);
-    c--;
-    col = &pbwt->cols.a[c];
-
-    if (m1.i == UINT32_MAX || m2.i == UINT32_MAX)
-      break;
-
-    bit1 = c_bv_get(&col->b_bits, m1.r);
-    bit2 = c_bv_get(&col->b_bits, m2.r);
-    /* printf("%d: (%d, %d) -> %d vs (%d, %d)-> %d\n", c, m1.i, m1.r, bit1,
-     * m2.i, */
-    /*        m2.r, bit2); */
-
-    if (bit1 != bit2)
-      break;
-
-    len++;
-
-    p1 = m1.i;
-    pr1 = m1.r;
-
-    p2 = m2.i;
-    pr2 = m2.r;
+// assuming s is always the current run symboil, hence s is removed
+uint32_t fl(const pbwt_col *col, uint32_t i, uint32_t r) {
+  uv_res uv = get_uv(col, r);
+  uint32_t run_start = c_arr_get(&col->p, r);
+  uint32_t offset = i - run_start;
+  uint8_t s = get_ns(col->zero, r);
+  if (s == 0) {
+    return uv.u + offset;
+  } else {
+    return col->n_zeros + uv.v + offset;
   }
-
-  return len;
 }
 
-lce_res pbwt_lce_best(const pbwt *pbwt, uint32_t i1, uint32_t r1, uint32_t i2,
-                      uint32_t r2, uint32_t i3, uint32_t r3, uint32_t c_start) {
-  uint32_t c = c_start;
+uint32_t lf(const column_vec *cols, uint32_t col_idx, uint32_t i) {
+  if (col_idx == 0)
+    return 0;
 
-  uint32_t p1 = i1, pr1 = r1;
-  uint32_t p2 = i2, pr2 = r2;
-  uint32_t p3 = i3, pr3 = r3;
+  const pbwt_col *prev_col = &cols->a[col_idx - 1];
+  uint32_t c0 = prev_col->n_zeros;
 
-  uint32_t len1 = 0, len2 = 0;
-  bool active1 = true, active2 = true;
+  int is_one = (i >= c0);
+  uint32_t target_rank = is_one ? (i - c0) : i;
 
-  const pbwt_col *col = &pbwt->cols.a[c];
-  uint32_t bit1 = c_bv_get(&col->b_bits, r1);
-  uint32_t bit2 = c_bv_get(&col->b_bits, r2);
-  uint32_t bit3 = c_bv_get(&col->b_bits, r3);
-
-  if (bit1 != bit2)
-    active1 = false;
-  else
-    len1 = 1;
-  if (bit1 != bit3)
-    active2 = false;
-  else
-    len2 = 1;
-
-  while (c > 0 && (active1 || active2)) {
-    map_res m1 = pbwt_back(pbwt, p1, pr1, c);
-    map_res m2 = pbwt_back(pbwt, p2, pr2, c);
-    map_res m3 = pbwt_back(pbwt, p3, pr3, c);
-    c--;
-
-    col = &pbwt->cols.a[c];
-
-    if (active1) {
-      if (m1.i == UINT32_MAX || m2.i == UINT32_MAX ||
-          c_bv_get(&col->b_bits, m1.r) != c_bv_get(&col->b_bits, m2.r)) {
-        active1 = false;
-      } else {
-        len1++;
-        p1 = m1.i;
-        pr1 = m1.r;
+  size_t pos = 0;
+  size_t n = prev_col->p.n;
+  if (n > 0) {
+    size_t step = 1ULL << (31 - __builtin_clz((uint32_t)n));
+    for (; step > 0; step >>= 1) {
+      size_t next_pos = pos + step;
+      if (next_pos < n) {
+        uv_res uv = get_uv(prev_col, (uint32_t)next_pos);
+        uint32_t val = is_one ? uv.v : uv.u;
+        if (val <= target_rank) {
+          pos = next_pos;
+        }
       }
     }
+  }
 
-    if (active2) {
-      if (m1.i == UINT32_MAX || m3.i == UINT32_MAX ||
-          c_bv_get(&col->b_bits, m1.r) != c_bv_get(&col->b_bits, m3.r)) {
-        active2 = false;
-      } else {
-        len2++;
-        p3 = m3.i;
-        pr3 = m3.r;
-      }
+  uv_res final_uv = get_uv(prev_col, (uint32_t)pos);
+  uint32_t base_rank = is_one ? final_uv.v : final_uv.u;
+  uint32_t offset = target_rank - base_rank;
+
+  return c_arr_get(&prev_col->p, (uint32_t)pos) + offset;
+}
+
+uint32_t get_l(const pbwt *pbwt, const uint8_t *q, uint32_t i, uint32_t c_i) {
+  int32_t t_i = (int32_t)i;
+  uint32_t t_lf = c_i;
+  uint32_t t_l = 0;
+
+  while (t_i >= 0) {
+    const pbwt_col *col = &pbwt->cols.a[t_i];
+    uint32_t r = get_r(col, t_lf);
+
+    uint8_t s = get_ns(col->zero, r);
+    if (q[t_i] != s) {
+      break;
     }
 
-    p2 = m2.i;
-    pr2 = m2.r;
+    if (t_i > 0) {
+      t_lf = lf(&pbwt->cols, (uint32_t)t_i, t_lf);
+    }
+
+    t_i--;
+    t_l++;
   }
 
-  lce_res res;
-  if (len1 >= len2) {
-    res.r = i2;
-    res.l = len1;
-  } else {
-    res.r = i3;
-    res.l = len2;
-  }
-  return res;
+  return t_l;
 }
 
 match_vec compute_smem(const pbwt *pbwt, const uint8_t *q, uint32_t q_n) {
-  /* if (pbwt->n_sites != q->nbits) { */
-  /*   fprintf(stderr, "ERROR: pbwt sites = %d and query sites = %ld", */
-  /*           pbwt->n_sites, q->nbits); */
-  /*   exit(-1); */
-  /* } */
 
   match_vec res;
   kv_init(res);
@@ -471,7 +382,8 @@ match_vec compute_smem(const pbwt *pbwt, const uint8_t *q, uint32_t q_n) {
   uint32_t c_p = c_arr_get(&pbwt->cols.a[0].e_pa, pbwt->cols.a[0].e_pa.n - 1);
   uint32_t c_i = pbwt->n_haps - 1;
   uint32_t c_r = pbwt->cols.a[0].e_pa.n - 1;
-  uint8_t c_s = c_bv_get(&pbwt->cols.a[0].f_bits, c_r);
+  uint8_t c_s = get_ns(pbwt->cols.a[0].zero, c_r);
+  DBG("start c_p = %d, c_i = %d, c_r = %d, c_s = %d\n", c_p, c_i, c_r, c_s);
 
   uint32_t p_i = 0;
   uint32_t p_r = 0;
@@ -480,10 +392,9 @@ match_vec compute_smem(const pbwt *pbwt, const uint8_t *q, uint32_t q_n) {
   uint8_t q_s = 0;
 
   for (size_t i = 0; i < pbwt->n_sites; i++) {
-    // q_s = c_bv_get(q, i);
     q_s = q[i];
-    DBG("at %ld qith q_b = %d: c_p = %d, c_i = %d, c_r = %d, c_s = %d\n", i,
-        q_s, c_p, c_i, c_r, c_s);
+    DBG("considering %d at column %zu", q_s, i);
+
     if (q_s == c_s) {
       DBG("match:\n");
 
@@ -494,210 +405,68 @@ match_vec compute_smem(const pbwt *pbwt, const uint8_t *q, uint32_t q_n) {
       } else {
         l = 1;
       }
+      DBG("update p = %d, l = %d", p, l);
 
       if (i != pbwt->n_sites - 1) {
-        map_res map = pbwt_for(pbwt, c_i, c_r, i);
-        c_i = map.i;
-        c_r = map.r;
-        c_s = c_bv_get(&pbwt->cols.a[i + 1].f_bits, c_r);
+        c_i = fl(&pbwt->cols.a[i], c_i, c_r);
+        c_r = get_r(&pbwt->cols.a[i + 1], c_i);
+        c_s = get_ns(pbwt->cols.a[i + 1].zero, c_r);
         DBG("new: c_p = %d, c_i = %d, c_r = %d, c_s = %d\n", c_p, c_i, c_r,
             c_s);
       }
     } else {
-      uint32_t c_d = c_bv_count_eq_bit(&pbwt->cols.a[i].f_bits, q_s);
-      if (c_d == 0) {
+      uint32_t t = c_arr_get(&pbwt->cols.a[i].t, c_r);
+      if (pbwt->cols.a[i].p.n == 1) {
         DBG("complete mismatch:\n");
-        /* c_bv_print(&pbwt->cols.a[i].f_bits); */
-        /* for (size_t j = 0; j < pbwt->cols.a[i].f_bits.nbits; j++) { */
-        /*   printf("%d", c_bv_get(&pbwt->cols.a[i].f_bits, j)); */
-        /* } */
-        /* printf("\n"); */
-
         p = pbwt->n_haps;
 
         l = 0;
+        DBG("update p = %d, l = %d", p, l);
 
         if (i != pbwt->n_sites - 1) {
           c_p = c_arr_get(&pbwt->cols.a[i + 1].e_pa,
                           pbwt->cols.a[i + 1].e_pa.n - 1);
           c_i = pbwt->n_haps - 1;
           c_r = pbwt->cols.a[i + 1].e_pa.n - 1;
-          c_s = c_bv_get(&pbwt->cols.a[i + 1].f_bits, c_r);
+          c_s = get_ns(pbwt->cols.a[i + 1].zero, c_r);
+          DBG("new: c_p = %d, c_i = %d, c_r = %d, c_s = %d\n", c_p, c_i, c_r,
+              c_s);
+        }
+      } else if (c_r != 0 && ((c_i < t) || (c_r == pbwt->cols.a[i].p.n - 1))) {
+        DBG("mismatch up:\n");
+        c_i = c_arr_get(&pbwt->cols.a[i].p, c_r) - 1;
+        c_p = c_arr_get(&pbwt->cols.a[i].e_pa, c_r - 1);
+        c_r--;
+        DBG("up: c_p = %d, c_i = %d, c_r = %d, c_s = %d\n", c_p, c_i, c_r, c_s);
+
+        p = c_p;
+        l = get_l(pbwt, q, i, c_i);
+        DBG("update p = %d, l = %d", p, l);
+        if (i != pbwt->n_sites - 1) {
+          c_i = fl(&pbwt->cols.a[i], c_i, c_r);
+          c_r = get_r(&pbwt->cols.a[i + 1], c_i);
+          c_s = get_ns(pbwt->cols.a[i + 1].zero, c_r);
           DBG("new: c_p = %d, c_i = %d, c_r = %d, c_s = %d\n", c_p, c_i, c_r,
               c_s);
         }
       } else {
+        DBG("mismatch down:\n");
+        c_i = c_arr_get(&pbwt->cols.a[i].p, c_r + 1);
+        c_p = c_arr_get(&pbwt->cols.a[i].b_pa, c_r + 1);
+        c_r++;
+        DBG("down: c_p = %d, c_i = %d, c_r = %d, c_s = %d\n", c_p, c_i, c_r,
+            c_s);
 
-        if (c_r == pbwt->cols.a[i].f_bits.nbits - 1) {
-          DBG("mismatch at last run:\n");
-          uint32_t t_r = c_bv_prev_diff(&pbwt->cols.a[i].f_bits, c_r);
-          uint32_t t_i = c_arr_get(&pbwt->cols.a[i].f_s, t_r + 1) - 1;
-          uint32_t t_p = c_arr_get(&pbwt->cols.a[i].e_pa, t_r);
+        p = c_p;
+        l = get_l(pbwt, q, i, c_i);
+        DBG("update p = %d, l = %d", p, l);
 
-          p = t_p;
-
-          if (i == 0) {
-            l = 1;
-          } else {
-            if (p_l == 0) {
-              l = 1;
-            } else {
-              uint32_t c_rb = c_arr_rank(&pbwt->cols.a[i].b_s, c_i + 1) - 1;
-              uint32_t t_rb = c_arr_rank(&pbwt->cols.a[i].b_s, t_i + 1) - 1;
-
-              map_res c = pbwt_back(pbwt, c_i, c_rb, i);
-              map_res t = pbwt_back(pbwt, t_i, t_rb, i);
-
-              uint32_t lce_r = pbwt_lce(pbwt, c.i, c.r, t.i, t.r, i - 1);
-
-              DBG("lce_l = %d\n", lce_r);
-              l = MIN(p_l, lce_r) + 1;
-            }
-          }
-
-          c_p = t_p;
-          c_i = t_i;
-          c_r = t_r;
-
-          if (i != pbwt->n_sites - 1) {
-            map_res map = pbwt_for(pbwt, c_i, c_r, i);
-            c_i = map.i;
-            c_r = map.r;
-            c_s = c_bv_get(&pbwt->cols.a[i + 1].f_bits, c_r);
-            DBG("new: c_p = %d, c_i = %d, c_r = %d, c_s = %d\n", c_p, c_i, c_r,
-                c_s);
-          }
-
-        } else if (c_r == 0) {
-          DBG("mismatch at first run:\n");
-          uint32_t t_r = c_bv_next_diff(&pbwt->cols.a[i].f_bits, c_r);
-          uint32_t t_i = c_arr_get(&pbwt->cols.a[i].f_s, t_r);
-          uint32_t t_p = c_arr_get(&pbwt->cols.a[i].b_pa, t_r);
-
-          p = t_p;
-
-          if (i == 0) {
-            l = 1;
-          } else {
-            if (p_l == 0) {
-              l = 1;
-            } else {
-
-              uint32_t c_rb = c_arr_rank(&pbwt->cols.a[i].b_s, c_i + 1) - 1;
-              uint32_t t_rb = c_arr_rank(&pbwt->cols.a[i].b_s, t_i + 1) - 1;
-
-              map_res c = pbwt_back(pbwt, c_i, c_rb, i);
-              map_res t = pbwt_back(pbwt, t_i, t_rb, i);
-
-              uint32_t lce_r = pbwt_lce(pbwt, c.i, c.r, t.i, t.r, i - 1);
-
-              DBG("lce_l = %d\n", lce_r);
-              l = MIN(p_l, lce_r) + 1;
-            }
-          }
-
-          c_p = t_p;
-          c_i = t_i;
-          c_r = t_r;
-
-          if (i != pbwt->n_sites - 1) {
-            map_res map = pbwt_for(pbwt, c_i, c_r, i);
-            c_i = map.i;
-            c_r = map.r;
-            c_s = c_bv_get(&pbwt->cols.a[i + 1].f_bits, c_r);
-            DBG("new: c_p = %d, c_i = %d, c_r = %d, c_s = %d\n", c_p, c_i, c_r,
-                c_s);
-          }
-
-        } else {
-          DBG("mismatch in the middle:\n");
-          uint32_t t1_r = c_bv_prev_diff(&pbwt->cols.a[i].f_bits, c_r);
-          uint32_t t1_i = c_arr_get(&pbwt->cols.a[i].f_s, t1_r + 1) - 1;
-
-          uint32_t t2_r = c_bv_next_diff(&pbwt->cols.a[i].f_bits, c_r);
-          uint32_t t2_i = c_arr_get(&pbwt->cols.a[i].f_s, t2_r);
-
-          uint32_t c_rb = c_arr_rank(&pbwt->cols.a[i].b_s, c_i + 1) - 1;
-          uint32_t t1_rb = c_arr_rank(&pbwt->cols.a[i].b_s, t1_i + 1) - 1;
-          uint32_t t2_rb = c_arr_rank(&pbwt->cols.a[i].b_s, t2_i + 1) - 1;
-
-          map_res c = pbwt_back(pbwt, c_i, c_rb, i);
-          map_res t1 = pbwt_back(pbwt, t1_i, t1_rb, i);
-          map_res t2 = pbwt_back(pbwt, t2_i, t2_rb, i);
-
-          uint32_t lce1 = pbwt_lce(pbwt, c.i, c.r, t1.i, t1.r, i - 1);
-
-          uint32_t lce2 = pbwt_lce(pbwt, c.i, c.r, t2.i, t2.r, i - 1);
-          /* lce_res lce_r = */
-          /*     pbwt_lce_best(pbwt, c.i, c.r, t1.i, t1.r, t2.i, t2.r, i - 1);
-           */
-
-          /* c_arr_print(&pbwt->cols.a[i].b_s); */
-          /* DBG("LCE at %d: (%d, %d) vs (%d, %d) and (%d, %d)\n", i, c.i, c.r,
-           */
-          /*     t1.i, t1.r, t2.i, t2.r); */
-          // DBG("lce_l = %d\n", lce_r.l);
-          DBG("lce_l1 = %d\n", lce1);
-          DBG("lce_l2 = %d\n", lce2);
-
-          /* if (lce_r.r == t1.i) { */
-          if (lce1 > lce2) {
-
-            DBG("best up:\n");
-            c_i = t1_i;
-            c_r = t1_r;
-            c_p = c_arr_get(&pbwt->cols.a[i].e_pa, c_r);
-
-            p = c_p;
-
-            if (i == 0) {
-              l = 1;
-            } else {
-              if (p_l == 0) {
-                l = 1;
-              } else {
-                // l = MIN(p_l, lce_r.l) + 1;
-                l = MIN(p_l, lce1) + 1;
-              }
-            }
-
-            if (i != pbwt->n_sites - 1) {
-              map_res map = pbwt_for(pbwt, c_i, c_r, i);
-              c_i = map.i;
-              c_r = map.r;
-              c_s = c_bv_get(&pbwt->cols.a[i + 1].f_bits, c_r);
-              DBG("new: c_p = %d, c_i = %d, c_r = %d, c_s = %d\n", c_p, c_i,
-                  c_r, c_s);
-            }
-
-          } else {
-            DBG("best down:\n");
-            c_i = t2_i;
-            c_r = t2_r;
-            c_p = c_arr_get(&pbwt->cols.a[i].b_pa, c_r);
-
-            p = c_p;
-
-            if (i == 0) {
-              l = 1;
-            } else {
-              if (p_l == 0) {
-                l = 1;
-              } else {
-                /* l = MIN(p_l, lce_r.l) + 1; */
-                l = MIN(p_l, lce2) + 1;
-              }
-            }
-
-            if (i != pbwt->n_sites - 1) {
-              map_res map = pbwt_for(pbwt, c_i, c_r, i);
-              c_i = map.i;
-              c_r = map.r;
-              c_s = c_bv_get(&pbwt->cols.a[i + 1].f_bits, c_r);
-              DBG("new: c_p = %d, c_i = %d, c_r = %d, c_s = %d\n", c_p, c_i,
-                  c_r, c_s);
-            }
-          }
+        if (i != pbwt->n_sites - 1) {
+          c_i = fl(&pbwt->cols.a[i], c_i, c_r);
+          c_r = get_r(&pbwt->cols.a[i + 1], c_i);
+          c_s = get_ns(pbwt->cols.a[i + 1].zero, c_r);
+          DBG("new: c_p = %d, c_i = %d, c_r = %d, c_s = %d\n", c_p, c_i, c_r,
+              c_s);
         }
       }
     }
@@ -728,11 +497,11 @@ match_vec compute_smem(const pbwt *pbwt, const uint8_t *q, uint32_t q_n) {
     p_l = l;
     p_i = c_i;
     p_r = c_r;
-    p_s = c_s;
+    DBG("end cycle\n");
   }
   return res;
 }
-#endif
+
 int_vec get_haps_ms(const pbwt *pbwt, uint32_t p, uint32_t l, uint32_t c) {
   int_vec res;
   kv_init(res);
@@ -751,6 +520,7 @@ int_vec get_haps_ms(const pbwt *pbwt, uint32_t p, uint32_t l, uint32_t c) {
 
   while (d) {
     d_p = phi_inv_f(&pbwt->phi, t_p, c + 1);
+    DBG("testing down %d", d_p);
     if (d_p == pbwt->n_haps)
       break;
     if (phi_l(&pbwt->phi, d_p, c + 1) >= l) {
@@ -765,6 +535,8 @@ int_vec get_haps_ms(const pbwt *pbwt, uint32_t p, uint32_t l, uint32_t c) {
 
   while (u) {
     u_p = phi_f(&pbwt->phi, t_p, c + 1);
+    DBG("testing up %d", u_p);
+
     if (u_p == pbwt->n_haps)
       break;
     if (phi_l(&pbwt->phi, t_p, c + 1) >= l) {
@@ -779,7 +551,6 @@ int_vec get_haps_ms(const pbwt *pbwt, uint32_t p, uint32_t l, uint32_t c) {
   return res;
 }
 
-#if 0 
 void pbwt_query(const pbwt *pbwt, const char *filename, int threads) {
   omp_set_num_threads(threads);
   htsFile *fp = hts_open(filename, "rb");
@@ -878,7 +649,7 @@ void pbwt_query(const pbwt *pbwt, const char *filename, int threads) {
   }
   free(matches);
 }
-#endif
+
 void free_pbwt(pbwt *p) {
   if (!p)
     return;
@@ -922,7 +693,7 @@ int pbwt_deserialize(FILE *fp, pbwt *p) {
   p->cols.m = p->n_sites + 1;
   p->cols.a = (pbwt_col *)malloc(sizeof(pbwt_col) * (p->n_sites + 1));
   for (size_t i = 0; i < p->cols.n; i++) {
-    printf("%d\n", i);
+    // printf("column %zu\n", i);
     pbwt_col_deserialize(fp, &p->cols.a[i]);
   }
   phi_deserialize(&p->phi, fp);
@@ -948,11 +719,14 @@ void print_pa(const pbwt *p, uint32_t c) {
   kv_init(pa);
 
   uint32_t s = c_arr_get(&p->cols.a[c].b_pa, 0);
+  DBG("considering %d", s);
   kv_push(uint32_t, pa, s);
   uint32_t n = phi_inv_f(&p->phi, s, c);
+  DBG("considering %d", n);
   while (n != p->n_haps) {
     kv_push(uint32_t, pa, n);
     n = phi_inv_f(&p->phi, n, c);
+    DBG("considering %d", n);
   }
   print_kvec_uint32(&pa);
 }

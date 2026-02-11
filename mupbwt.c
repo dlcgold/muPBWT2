@@ -1,8 +1,5 @@
 #include "c_arr.h"
-#include "c_bv.h"
-#include "interval.h"
 #include "klib/kvec.h"
-#include "norm.h"
 #include "pbwt.h"
 #include "pbwt_col.h"
 #include "phi.h"
@@ -61,6 +58,7 @@ int main(int argc, char **argv) {
     /* for (size_t i = 0; i < pbwt.n_sites; i++) { */
     /*   print_da(&pbwt, i); */
     /* } */
+    /* print_pbwt(&pbwt); */
     free_pbwt(&pbwt);
     /* START = clock(); */
     /* FILE *in = fopen(args.output_file, "rb"); */
@@ -70,53 +68,48 @@ int main(int argc, char **argv) {
     /* fprintf(stderr, "P-Move load from disk in %fs\n", */
     /*         (float)(clock() - START) / CLOCKS_PER_SEC); */
     /* print_pbwt(&pbwt); */
+    /* print_pa(&pbwt, 1); */
+    /**/
     /* free_pbwt(&pbwt); */
 
-  }
-  /* else if (strcmp(cmd, "query") == 0) { */
-  /*   argp_parse(&query_argp, argc - 1, argv + 1, 0, 0, &args); */
-  /*   if (args.threads <= 0) { */
-  /*     args.threads = 1; */
-  /*     fprintf(stderr, "Threads not specified: using 1 thread\n"); */
-  /*   } */
-  /**/
-  /*   // printf("QUERY: %s with query %s\n", args.input_file, args.query_file);
-   */
-  /*   fprintf(stderr, "P-Move query with %d threads\n", args.threads); */
-  /**/
-  /*   clock_t START = clock(); */
-  /*   pbwt pbwt; */
-  /*   FILE *in = fopen(args.input_file, "rb"); */
-  /*   pbwt_deserialize(in, &pbwt); */
-  /*   fclose(in); */
-  /**/
-  /*   fprintf(stderr, "P-Move load from disk in %fs\n", */
-  /*           (float)(clock() - START) / CLOCKS_PER_SEC); */
-  /**/
-  /*   struct timespec STARTM, ENDM; */
-  /*   clock_gettime(CLOCK_MONOTONIC, &STARTM); */
-  /*   pbwt_query(&pbwt, args.query_file, args.threads); */
-  /*   clock_gettime(CLOCK_MONOTONIC, &ENDM); */
-  /*   double wall_time = */
-  /*       ENDM.tv_sec - STARTM.tv_sec + (ENDM.tv_nsec - STARTM.tv_nsec) / 1e9;
-   */
-  /*   fprintf(stderr, "Smems computed in %fs\n", wall_time); */
-  /**/
-  /*   free_pbwt(&pbwt); */
-  /*   // print_pbwt(&pbwt); */
-  /**/
-  /* } else if (strcmp(cmd, "stats") == 0) { */
-  /*   argp_parse(&stats_argp, argc - 1, argv + 1, 0, 0, &args); */
-  /*   if (args.threads <= 0) { */
-  /*     args.threads = 1; */
-  /*     fprintf(stderr, "Threads not specified: using 1 thread\n"); */
-  /*   } */
-  /**/
-  /*   fprintf(stderr, "P-Move stats with %d threads\n", args.threads); */
-  /**/
-  /*   printf("STAT: %s\n", args.input_file); */
-  /* }  */
-  else {
+  } else if (strcmp(cmd, "query") == 0) {
+    argp_parse(&query_argp, argc - 1, argv + 1, 0, 0, &args);
+    if (args.threads <= 0) {
+      args.threads = 1;
+      fprintf(stderr, "Threads not specified: using 1 thread\n");
+    }
+    fprintf(stderr, "mupbwt query with %d threads\n", args.threads);
+    clock_t START = clock();
+    pbwt pbwt;
+    FILE *in = fopen(args.input_file, "rb");
+    pbwt_deserialize(in, &pbwt);
+    fclose(in);
+
+    fprintf(stderr, "P-Move load from disk in %fs\n",
+            (float)(clock() - START) / CLOCKS_PER_SEC);
+    struct timespec STARTM, ENDM;
+    clock_gettime(CLOCK_MONOTONIC, &STARTM);
+    pbwt_query(&pbwt, args.query_file, args.threads);
+    clock_gettime(CLOCK_MONOTONIC, &ENDM);
+    double wall_time =
+        ENDM.tv_sec - STARTM.tv_sec + (ENDM.tv_nsec - STARTM.tv_nsec) / 1e9;
+
+    fprintf(stderr, "Smems computed in %fs\n", wall_time);
+
+    free_pbwt(&pbwt);
+    // print_pbwt(&pbwt);
+
+  } else if (strcmp(cmd, "stats") == 0) {
+    argp_parse(&stats_argp, argc - 1, argv + 1, 0, 0, &args);
+    if (args.threads <= 0) {
+      args.threads = 1;
+      fprintf(stderr, "Threads not specified: using 1 thread\n");
+    }
+
+    fprintf(stderr, "P-Move stats with %d threads\n", args.threads);
+
+    printf("STAT: %s\n", args.input_file);
+  } else {
     fprintf(stderr, "Unknown command '%s'\n", cmd);
     fprintf(stderr, "Try '%s --help'\n", argv[0]);
     return 1;

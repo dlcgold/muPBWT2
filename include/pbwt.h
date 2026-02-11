@@ -28,8 +28,14 @@ typedef struct {
 
 void pbwt_build(char *filename, pbwt *pbwt, int threads);
 void pbwt_update(uint8_t *col, uint32_t **pa, uint32_t **da, uint32_t n_h);
+
 uv_res get_uv(const pbwt_col *col, uint32_t r);
 uint32_t get_r(const pbwt_col *col, uint32_t i);
+uint32_t fl(const pbwt_col *col, uint32_t i, uint32_t r);
+uint32_t lf(const column_vec *cols, uint32_t col_idx, uint32_t i);
+
+uint32_t lf_r(const pbwt_col *col, uint32_t i, uint32_t r);
+uint32_t get_l(const pbwt *pbwt, const uint8_t *q, uint32_t i, uint32_t c_i);
 
 uint32_t pbwt_lce(const pbwt *pbwt, uint32_t i1, uint32_t r1, uint32_t i2,
                   uint32_t r2, uint32_t c_start);
