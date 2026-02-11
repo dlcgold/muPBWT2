@@ -80,21 +80,6 @@ void c_arr_set(c_arr *arr, size_t i, uint32_t val) {
   }
 }
 
-uint32_t c_arr_get(const c_arr *arr, size_t i) {
-  if (i >= arr->n)
-    return 0;
-  size_t bit_pos = i * arr->bits;
-  size_t idx = bit_pos / 32;
-  size_t offset = bit_pos % 32;
-  uint32_t val = (arr->data[idx] >> offset) & ((1u << arr->bits) - 1);
-  if (offset + arr->bits > 32) {
-    int bits_left = (offset + arr->bits) - 32;
-    val |= (arr->data[idx + 1] & ((1u << bits_left) - 1))
-           << (arr->bits - bits_left);
-  }
-  return val;
-}
-
 bool c_arr_equal(const c_arr *a, const c_arr *b) {
   if (a->n != b->n) {
     return false;
