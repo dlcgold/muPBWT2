@@ -40,4 +40,19 @@ void free_pbwt_col(pbwt_col *col);
 int pbwt_col_serialize(FILE *fp, const pbwt_col *col);
 int pbwt_col_deserialize(FILE *fp, pbwt_col *col);
 
+static double pbwt_col_size_mb(const pbwt_col *col) {
+  if (!col)
+    return 0.0;
+
+  size_t total_bytes = sizeof(pbwt_col);
+
+  total_bytes += c_arr_buffer_bytes(&col->p);
+  total_bytes += c_arr_buffer_bytes(&col->uv);
+  total_bytes += c_arr_buffer_bytes(&col->t);
+  total_bytes += c_arr_buffer_bytes(&col->b_pa);
+  total_bytes += c_arr_buffer_bytes(&col->b_da);
+  total_bytes += c_arr_buffer_bytes(&col->e_pa);
+
+  return (double)total_bytes / (1024.0 * 1024.0);
+}
 #endif

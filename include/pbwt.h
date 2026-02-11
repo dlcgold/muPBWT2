@@ -60,4 +60,30 @@ void print_back(const pbwt *pbwt, uint32_t c);
 void print_for(const pbwt *pbwt, uint32_t c);
 void print_lce(const pbwt *pbwt, uint32_t c);
 void print_row(const pbwt *pbwt, uint32_t r);
+
+static void pbwt_print_size(const pbwt *p) {
+  if (!p)
+    return;
+
+  double cols_size_mb = 0;
+  for (uint32_t i = 0; i < p->n_sites; ++i) {
+    cols_size_mb += pbwt_col_size_mb(&p->cols.a[i]);
+  }
+
+  double phi_size_mb_val = phi_size_mb(&p->phi);
+
+  double overhead_mb = (double)sizeof(pbwt) / (1024.0 * 1024.0);
+
+  double total_size_mb = cols_size_mb + phi_size_mb_val + overhead_mb;
+
+  printf("PBWT Memory Usage Breakdown:\n");
+  printf("----------------------------\n");
+  printf("Number of Haplotypes: %u\n", p->n_haps);
+  printf("Number of Sites:      %u\n", p->n_sites);
+  printf("Columns (BWT/RLE):    %.4f MB\n", cols_size_mb);
+  printf("Phi Structures:       %.4f MB\n", phi_size_mb_val);
+  printf("Struct Overhead:      %.4f MB\n", overhead_mb);
+  printf("----------------------------\n");
+  printf("Total PBWT Size:      %.4f MB\n", total_size_mb);
+}
 #endif

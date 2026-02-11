@@ -42,4 +42,40 @@ static void print_c_arr_as_penta(const c_arr *a) {
 
 int c_arr_serialize(const c_arr *arr, FILE *fp);
 c_arr *c_arr_deserialize(FILE *fp);
+
+static size_t c_arr_buffer_bytes(const c_arr *a) {
+  if (a->n == 0 || a->bits == 0)
+    return 0;
+  uint64_t total_bits = (uint64_t)a->n * a->bits;
+  uint64_t num_words = (total_bits + 31) / 32;
+  return (size_t)num_words * sizeof(uint32_t);
+}
+
+static size_t c_arr_total_bytes(const c_arr *a) {
+  if (!a)
+    return 0;
+
+  size_t header_size = sizeof(c_arr);
+
+  uint64_t total_bits = (uint64_t)a->n * a->bits;
+  uint64_t num_words = (total_bits + 31) / 32;
+  size_t buffer_size = (size_t)num_words * sizeof(uint32_t);
+
+  return header_size + buffer_size;
+}
+
+static double c_arr_size_mb(const c_arr *a) {
+  if (!a)
+    return 0.0;
+
+  size_t struct_size = sizeof(c_arr);
+
+  uint64_t total_bits = (uint64_t)a->n * a->bits;
+  uint64_t num_words = (total_bits + 31) / 32;
+  size_t buffer_size = (size_t)num_words * sizeof(uint32_t);
+
+  size_t total_bytes = struct_size + buffer_size;
+
+  return (double)total_bytes / (1024.0 * 1024.0);
+}
 #endif

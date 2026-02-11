@@ -50,7 +50,7 @@ int main(int argc, char **argv) {
       return 1;
     }
     fclose(out);
-    fprintf(stderr, "P-Move disk dump in %fs\n",
+    fprintf(stderr, "mupbwt disk dump in %fs\n",
             (float)(clock() - START) / CLOCKS_PER_SEC);
     /* for (size_t i = 0; i < pbwt.n_sites; i++) { */
     /*   print_pa(&pbwt, i); */
@@ -85,7 +85,7 @@ int main(int argc, char **argv) {
     pbwt_deserialize(in, &pbwt);
     fclose(in);
 
-    fprintf(stderr, "P-Move load from disk in %fs\n",
+    fprintf(stderr, "mupbwt load from disk in %fs\n",
             (float)(clock() - START) / CLOCKS_PER_SEC);
     struct timespec STARTM, ENDM;
     clock_gettime(CLOCK_MONOTONIC, &STARTM);
@@ -106,9 +106,18 @@ int main(int argc, char **argv) {
       fprintf(stderr, "Threads not specified: using 1 thread\n");
     }
 
-    fprintf(stderr, "P-Move stats with %d threads\n", args.threads);
+    fprintf(stderr, "mupbwt stats with %d threads\n", args.threads);
+    clock_t START = clock();
+    pbwt pbwt;
+    FILE *in = fopen(args.input_file, "rb");
+    pbwt_deserialize(in, &pbwt);
+    fclose(in);
 
-    printf("STAT: %s\n", args.input_file);
+    fprintf(stderr, "mupbwt load from disk in %fs\n",
+            (float)(clock() - START) / CLOCKS_PER_SEC);
+
+    pbwt_print_size(&pbwt);
+    free_pbwt(&pbwt);
   } else {
     fprintf(stderr, "Unknown command '%s'\n", cmd);
     fprintf(stderr, "Try '%s --help'\n", argv[0]);
