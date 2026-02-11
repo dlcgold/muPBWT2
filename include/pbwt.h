@@ -31,7 +31,33 @@ void pbwt_build(char *filename, pbwt *pbwt, int threads);
 void pbwt_update(uint8_t *col, uint32_t **pa, uint32_t **da, uint32_t n_h);
 
 uv_res get_uv(const pbwt_col *col, uint32_t r);
-uint32_t get_r(const pbwt_col *col, uint32_t i);
+// uint32_t get_r(const pbwt_col *col, uint32_t i);
+static inline uint32_t get_r(const pbwt_col *col, uint32_t i) {
+  const c_arr *p = &col->p;
+  size_t n = p->n;
+  if (n == 0)
+    return 0;
+
+  if (i < c_arr_get(p, 0))
+    return 0;
+  if (i >= c_arr_get(p, n - 1))
+    return (uint32_t)(n - 1);
+
+  size_t pos = 0;
+  size_t step = 1ULL << (63 - __builtin_clzl(n));
+
+  for (; step > 0; step >>= 1) {
+    size_t next_pos = pos + step;
+    if (next_pos < n) {
+      uint32_t val = c_arr_get(p, next_pos);
+      if (val <= i) {
+        pos = next_pos;
+      }
+    }
+  }
+
+  return (uint32_t)pos;
+}
 uint32_t fl(const pbwt_col *col, uint32_t i, uint32_t r);
 uint32_t lf(const column_vec *cols, uint32_t col_idx, uint32_t i);
 

@@ -271,33 +271,6 @@ uv_res get_uv(const pbwt_col *col, uint32_t r) {
   return (uv_res){u, v};
 }
 
-uint32_t get_r(const pbwt_col *col, uint32_t i) {
-  const c_arr *p = &col->p;
-  size_t n = p->n;
-  if (n == 0)
-    return 0;
-
-  if (i < c_arr_get(p, 0))
-    return 0;
-  if (i >= c_arr_get(p, n - 1))
-    return (uint32_t)(n - 1);
-
-  size_t pos = 0;
-  size_t step = 1ULL << (63 - __builtin_clzl(n));
-
-  for (; step > 0; step >>= 1) {
-    size_t next_pos = pos + step;
-    if (next_pos < n) {
-      uint32_t val = c_arr_get(p, next_pos);
-      if (val <= i) {
-        pos = next_pos;
-      }
-    }
-  }
-
-  return (uint32_t)pos;
-}
-
 // assuming s is always the current run symboil, hence s is removed
 uint32_t fl(const pbwt_col *col, uint32_t i, uint32_t r) {
   uv_res uv = get_uv(col, r);
@@ -344,17 +317,44 @@ uint32_t lf(const column_vec *cols, uint32_t col_idx, uint32_t i) {
   return c_arr_get(&prev_col->p, (uint32_t)pos) + offset;
 }
 
+/* uint32_t get_l(const pbwt *pbwt, const uint8_t *q, uint32_t i, uint32_t c_i)
+ * { */
+/*   int32_t t_i = (int32_t)i; */
+/*   uint32_t t_lf = c_i; */
+/*   uint32_t t_l = 0; */
+/**/
+/*   while (t_i >= 0) { */
+/*     const pbwt_col *col = &pbwt->cols.a[t_i]; */
+/*     uint32_t r = get_r(col, t_lf); */
+/**/
+/*     uint8_t s = get_ns(col->zero, r); */
+/*     if (q[t_i] != s) { */
+/*       break; */
+/*     } */
+/**/
+/*     if (t_i > 0) { */
+/*       t_lf = lf(&pbwt->cols, (uint32_t)t_i, t_lf); */
+/*     } */
+/**/
+/*     t_i--; */
+/*     t_l++; */
+/*   } */
+/**/
+/*   return t_l; */
+/* } */
+
 uint32_t get_l(const pbwt *pbwt, const uint8_t *q, uint32_t i, uint32_t c_i) {
   int32_t t_i = (int32_t)i;
   uint32_t t_lf = c_i;
   uint32_t t_l = 0;
 
-  while (t_i >= 0) {
-    const pbwt_col *col = &pbwt->cols.a[t_i];
-    uint32_t r = get_r(col, t_lf);
+  const pbwt_col *all_cols = pbwt->cols.a;
 
-    uint8_t s = get_ns(col->zero, r);
-    if (q[t_i] != s) {
+  while (t_i >= 0) {
+    const pbwt_col *col = &all_cols[t_i];
+
+    uint32_t r = get_r(col, t_lf);
+    if (q[t_i] != get_ns(col->zero, r)) {
       break;
     }
 
