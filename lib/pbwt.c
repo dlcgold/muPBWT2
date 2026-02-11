@@ -370,137 +370,239 @@ uint32_t get_l(const pbwt *pbwt, const uint8_t *q, uint32_t i, uint32_t c_i) {
 }
 
 match_vec compute_smem(const pbwt *pbwt, const uint8_t *q, uint32_t q_n) {
-
   match_vec res;
   kv_init(res);
 
-  uint32_t p = 0;
-  uint32_t p_p = 0;
-  uint32_t l = 0;
-  uint32_t p_l = 0;
+  uint32_t p = 0, p_p = 0;
+  uint32_t l = 0, p_l = 0;
 
-  uint32_t c_p = c_arr_get(&pbwt->cols.a[0].e_pa, pbwt->cols.a[0].e_pa.n - 1);
+  pbwt_col *cols = pbwt->cols.a;
+  pbwt_col *curr_col = &cols[0];
+
+  uint32_t c_p = c_arr_get(&curr_col->e_pa, curr_col->e_pa.n - 1);
   uint32_t c_i = pbwt->n_haps - 1;
-  uint32_t c_r = pbwt->cols.a[0].e_pa.n - 1;
-  uint8_t c_s = get_ns(pbwt->cols.a[0].zero, c_r);
-  DBG("start c_p = %d, c_i = %d, c_r = %d, c_s = %d\n", c_p, c_i, c_r, c_s);
-
-  uint32_t p_i = 0;
-  uint32_t p_r = 0;
-  uint8_t p_s = 0;
-
-  uint8_t q_s = 0;
+  uint32_t c_r = curr_col->e_pa.n - 1;
+  uint8_t c_s = get_ns(curr_col->zero, c_r);
 
   for (size_t i = 0; i < pbwt->n_sites; i++) {
-    q_s = q[i];
-    DBG("considering %d at column %zu", q_s, i);
+    curr_col = &cols[i];
+    uint8_t q_s = q[i];
 
     if (q_s == c_s) {
-      DBG("match:\n");
-
       p = c_p;
+      l = (i != 0 && p_p == p) ? p_l + 1 : 1;
 
-      if (i != 0 && p_p == p) {
-        l = p_l + 1;
-      } else {
-        l = 1;
-      }
-      DBG("update p = %d, l = %d", p, l);
-
-      if (i != pbwt->n_sites - 1) {
-        c_i = fl(&pbwt->cols.a[i], c_i, c_r);
-        c_r = get_r(&pbwt->cols.a[i + 1], c_i);
-        c_s = get_ns(pbwt->cols.a[i + 1].zero, c_r);
-        DBG("new: c_p = %d, c_i = %d, c_r = %d, c_s = %d\n", c_p, c_i, c_r,
-            c_s);
+      if (i < pbwt->n_sites - 1) {
+        pbwt_col *next_col = &cols[i + 1];
+        c_i = fl(curr_col, c_i, c_r);
+        c_r = get_r(next_col, c_i);
+        c_s = get_ns(next_col->zero, c_r);
       }
     } else {
-      uint32_t t = c_arr_get(&pbwt->cols.a[i].t, c_r);
-      if (pbwt->cols.a[i].p.n == 1) {
-        DBG("complete mismatch:\n");
+      uint32_t t = c_arr_get(&curr_col->t, c_r);
+      uint32_t p_n = curr_col->p.n;
+
+      if (p_n == 1) {
         p = pbwt->n_haps;
-
         l = 0;
-        DBG("update p = %d, l = %d", p, l);
-
-        if (i != pbwt->n_sites - 1) {
-          c_p = c_arr_get(&pbwt->cols.a[i + 1].e_pa,
-                          pbwt->cols.a[i + 1].e_pa.n - 1);
+        if (i < pbwt->n_sites - 1) {
+          pbwt_col *next_col = &cols[i + 1];
+          c_p = c_arr_get(&next_col->e_pa, next_col->e_pa.n - 1);
           c_i = pbwt->n_haps - 1;
-          c_r = pbwt->cols.a[i + 1].e_pa.n - 1;
-          c_s = get_ns(pbwt->cols.a[i + 1].zero, c_r);
-          DBG("new: c_p = %d, c_i = %d, c_r = %d, c_s = %d\n", c_p, c_i, c_r,
-              c_s);
+          c_r = next_col->e_pa.n - 1;
+          c_s = get_ns(next_col->zero, c_r);
         }
-      } else if (c_r != 0 && ((c_i < t) || (c_r == pbwt->cols.a[i].p.n - 1))) {
-        DBG("mismatch up:\n");
-        c_i = c_arr_get(&pbwt->cols.a[i].p, c_r) - 1;
-        c_p = c_arr_get(&pbwt->cols.a[i].e_pa, c_r - 1);
+      } else if (c_r != 0 && ((c_i < t) || (c_r == p_n - 1))) {
+        c_i = c_arr_get(&curr_col->p, c_r) - 1;
+        c_p = c_arr_get(&curr_col->e_pa, c_r - 1);
         c_r--;
-        DBG("up: c_p = %d, c_i = %d, c_r = %d, c_s = %d\n", c_p, c_i, c_r, c_s);
-
         p = c_p;
         l = get_l(pbwt, q, i, c_i);
-        DBG("update p = %d, l = %d", p, l);
-        if (i != pbwt->n_sites - 1) {
-          c_i = fl(&pbwt->cols.a[i], c_i, c_r);
-          c_r = get_r(&pbwt->cols.a[i + 1], c_i);
-          c_s = get_ns(pbwt->cols.a[i + 1].zero, c_r);
-          DBG("new: c_p = %d, c_i = %d, c_r = %d, c_s = %d\n", c_p, c_i, c_r,
-              c_s);
+
+        if (i < pbwt->n_sites - 1) {
+          pbwt_col *next_col = &cols[i + 1];
+          c_i = fl(curr_col, c_i, c_r);
+          c_r = get_r(next_col, c_i);
+          c_s = get_ns(next_col->zero, c_r);
         }
       } else {
-        DBG("mismatch down:\n");
-        c_i = c_arr_get(&pbwt->cols.a[i].p, c_r + 1);
-        c_p = c_arr_get(&pbwt->cols.a[i].b_pa, c_r + 1);
+        c_i = c_arr_get(&curr_col->p, c_r + 1);
+        c_p = c_arr_get(&curr_col->b_pa, c_r + 1);
         c_r++;
-        DBG("down: c_p = %d, c_i = %d, c_r = %d, c_s = %d\n", c_p, c_i, c_r,
-            c_s);
-
         p = c_p;
         l = get_l(pbwt, q, i, c_i);
-        DBG("update p = %d, l = %d", p, l);
 
-        if (i != pbwt->n_sites - 1) {
-          c_i = fl(&pbwt->cols.a[i], c_i, c_r);
-          c_r = get_r(&pbwt->cols.a[i + 1], c_i);
-          c_s = get_ns(pbwt->cols.a[i + 1].zero, c_r);
-          DBG("new: c_p = %d, c_i = %d, c_r = %d, c_s = %d\n", c_p, c_i, c_r,
-              c_s);
+        if (i < pbwt->n_sites - 1) {
+          pbwt_col *next_col = &cols[i + 1];
+          c_i = fl(curr_col, c_i, c_r);
+          c_r = get_r(next_col, c_i);
+          c_s = get_ns(next_col->zero, c_r);
         }
       }
     }
-    if (i != 0 && (p_l > 0 && p_l >= l)) {
-      DBG("match ending in %ld: row = %d, len = %d", i - 1, p_p, p_l);
-      int_vec haps = get_haps_ms(pbwt, p_p, p_l, i - 1);
-      DBG_PRINT_KARRAY("%d", haps);
-      match m;
-      m.l = p_l;
-      m.q_n = q_n;
-      m.e = i - 1;
-      m.h = haps;
+
+    if (i > 0 && p_l > 0 && p_l >= l) {
+      match m = {.l = p_l,
+                 .q_n = q_n,
+                 .e = (uint32_t)(i - 1),
+                 .h = get_haps_ms(pbwt, p_p, p_l, i - 1)};
       KV_PUSH_MATCH_VEC(res, m);
     }
+
     if (i == pbwt->n_sites - 1 && l != 0) {
-      DBG("match ending in %ld: row = %d, len = %d", i, p, l);
-      int_vec haps = get_haps_ms(pbwt, p, l, i);
-      DBG_PRINT_KARRAY("%d", haps);
-      match m;
-      m.l = l;
-      m.q_n = q_n;
-      m.e = i;
-      m.h = haps;
+      match m = {.l = l,
+                 .q_n = q_n,
+                 .e = (uint32_t)i,
+                 .h = get_haps_ms(pbwt, p, l, i)};
       KV_PUSH_MATCH_VEC(res, m);
     }
-    DBG("p = %d, l = %d\n", p, l);
+
     p_p = p;
     p_l = l;
-    p_i = c_i;
-    p_r = c_r;
-    DBG("end cycle\n");
   }
   return res;
 }
+/* match_vec compute_smem(const pbwt *pbwt, const uint8_t *q, uint32_t q_n) { */
+/**/
+/*   match_vec res; */
+/*   kv_init(res); */
+/**/
+/*   uint32_t p = 0; */
+/*   uint32_t p_p = 0; */
+/*   uint32_t l = 0; */
+/*   uint32_t p_l = 0; */
+/**/
+/*   uint32_t c_p = c_arr_get(&pbwt->cols.a[0].e_pa, pbwt->cols.a[0].e_pa.n -
+ * 1); */
+/*   uint32_t c_i = pbwt->n_haps - 1; */
+/*   uint32_t c_r = pbwt->cols.a[0].e_pa.n - 1; */
+/*   uint8_t c_s = get_ns(pbwt->cols.a[0].zero, c_r); */
+/*   DBG("start c_p = %d, c_i = %d, c_r = %d, c_s = %d\n", c_p, c_i, c_r, c_s);
+ */
+/**/
+/*   uint32_t p_i = 0; */
+/*   uint32_t p_r = 0; */
+/*   uint8_t p_s = 0; */
+/**/
+/*   uint8_t q_s = 0; */
+/**/
+/*   for (size_t i = 0; i < pbwt->n_sites; i++) { */
+/*     q_s = q[i]; */
+/*     DBG("considering %d at column %zu", q_s, i); */
+/**/
+/*     if (q_s == c_s) { */
+/*       DBG("match:\n"); */
+/**/
+/*       p = c_p; */
+/**/
+/*       if (i != 0 && p_p == p) { */
+/*         l = p_l + 1; */
+/*       } else { */
+/*         l = 1; */
+/*       } */
+/*       DBG("update p = %d, l = %d", p, l); */
+/**/
+/*       if (i != pbwt->n_sites - 1) { */
+/*         c_i = fl(&pbwt->cols.a[i], c_i, c_r); */
+/*         c_r = get_r(&pbwt->cols.a[i + 1], c_i); */
+/*         c_s = get_ns(pbwt->cols.a[i + 1].zero, c_r); */
+/*         DBG("new: c_p = %d, c_i = %d, c_r = %d, c_s = %d\n", c_p, c_i, c_r,
+ */
+/*             c_s); */
+/*       } */
+/*     } else { */
+/*       uint32_t t = c_arr_get(&pbwt->cols.a[i].t, c_r); */
+/*       if (pbwt->cols.a[i].p.n == 1) { */
+/*         DBG("complete mismatch:\n"); */
+/*         p = pbwt->n_haps; */
+/**/
+/*         l = 0; */
+/*         DBG("update p = %d, l = %d", p, l); */
+/**/
+/*         if (i != pbwt->n_sites - 1) { */
+/*           c_p = c_arr_get(&pbwt->cols.a[i + 1].e_pa, */
+/*                           pbwt->cols.a[i + 1].e_pa.n - 1); */
+/*           c_i = pbwt->n_haps - 1; */
+/*           c_r = pbwt->cols.a[i + 1].e_pa.n - 1; */
+/*           c_s = get_ns(pbwt->cols.a[i + 1].zero, c_r); */
+/*           DBG("new: c_p = %d, c_i = %d, c_r = %d, c_s = %d\n", c_p, c_i, c_r,
+ */
+/*               c_s); */
+/*         } */
+/*       } else if (c_r != 0 && ((c_i < t) || (c_r == pbwt->cols.a[i].p.n - 1)))
+ * { */
+/*         DBG("mismatch up:\n"); */
+/*         c_i = c_arr_get(&pbwt->cols.a[i].p, c_r) - 1; */
+/*         c_p = c_arr_get(&pbwt->cols.a[i].e_pa, c_r - 1); */
+/*         c_r--; */
+/*         DBG("up: c_p = %d, c_i = %d, c_r = %d, c_s = %d\n", c_p, c_i, c_r,
+ * c_s); */
+/**/
+/*         p = c_p; */
+/*         l = get_l(pbwt, q, i, c_i); */
+/*         DBG("update p = %d, l = %d", p, l); */
+/*         if (i != pbwt->n_sites - 1) { */
+/*           c_i = fl(&pbwt->cols.a[i], c_i, c_r); */
+/*           c_r = get_r(&pbwt->cols.a[i + 1], c_i); */
+/*           c_s = get_ns(pbwt->cols.a[i + 1].zero, c_r); */
+/*           DBG("new: c_p = %d, c_i = %d, c_r = %d, c_s = %d\n", c_p, c_i, c_r,
+ */
+/*               c_s); */
+/*         } */
+/*       } else { */
+/*         DBG("mismatch down:\n"); */
+/*         c_i = c_arr_get(&pbwt->cols.a[i].p, c_r + 1); */
+/*         c_p = c_arr_get(&pbwt->cols.a[i].b_pa, c_r + 1); */
+/*         c_r++; */
+/*         DBG("down: c_p = %d, c_i = %d, c_r = %d, c_s = %d\n", c_p, c_i, c_r,
+ */
+/*             c_s); */
+/**/
+/*         p = c_p; */
+/*         l = get_l(pbwt, q, i, c_i); */
+/*         DBG("update p = %d, l = %d", p, l); */
+/**/
+/*         if (i != pbwt->n_sites - 1) { */
+/*           c_i = fl(&pbwt->cols.a[i], c_i, c_r); */
+/*           c_r = get_r(&pbwt->cols.a[i + 1], c_i); */
+/*           c_s = get_ns(pbwt->cols.a[i + 1].zero, c_r); */
+/*           DBG("new: c_p = %d, c_i = %d, c_r = %d, c_s = %d\n", c_p, c_i, c_r,
+ */
+/*               c_s); */
+/*         } */
+/*       } */
+/*     } */
+/*     if (i != 0 && (p_l > 0 && p_l >= l)) { */
+/*       DBG("match ending in %ld: row = %d, len = %d", i - 1, p_p, p_l); */
+/*       int_vec haps = get_haps_ms(pbwt, p_p, p_l, i - 1); */
+/*       DBG_PRINT_KARRAY("%d", haps); */
+/*       match m; */
+/*       m.l = p_l; */
+/*       m.q_n = q_n; */
+/*       m.e = i - 1; */
+/*       m.h = haps; */
+/*       KV_PUSH_MATCH_VEC(res, m); */
+/*     } */
+/*     if (i == pbwt->n_sites - 1 && l != 0) { */
+/*       DBG("match ending in %ld: row = %d, len = %d", i, p, l); */
+/*       int_vec haps = get_haps_ms(pbwt, p, l, i); */
+/*       DBG_PRINT_KARRAY("%d", haps); */
+/*       match m; */
+/*       m.l = l; */
+/*       m.q_n = q_n; */
+/*       m.e = i; */
+/*       m.h = haps; */
+/*       KV_PUSH_MATCH_VEC(res, m); */
+/*     } */
+/*     DBG("p = %d, l = %d\n", p, l); */
+/*     p_p = p; */
+/*     p_l = l; */
+/*     p_i = c_i; */
+/*     p_r = c_r; */
+/*     DBG("end cycle\n"); */
+/*   } */
+/*   return res; */
+/* } */
 
 int_vec get_haps_ms(const pbwt *pbwt, uint32_t p, uint32_t l, uint32_t c) {
   int_vec res;
