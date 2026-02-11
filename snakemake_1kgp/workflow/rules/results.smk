@@ -1,0 +1,82 @@
+rule extractVerbose:
+    input:
+        os.path.join(output_folder, "mupbwt", "{chr}", "make.time"),
+        os.path.join(output_folder, "mupbwt", "{chr}", "exe.time"),
+        os.path.join(output_folder, "mupbwtc", "{chr}", "make.time"),
+        os.path.join(output_folder, "mupbwtc", "{chr}", "exe.time"),
+        os.path.join(output_folder, "mupbwt12", "{chr}", "exe.time"),
+        os.path.join(output_folder, "mupbwtc12", "{chr}", "exe.time"),
+        time = os.path.join(output_folder, "{tool}", "{chr}", "{file}.time"),
+        nqueries = n_queries
+    output:
+        os.path.join(output_folder, "{tool}", "{chr}", "{file}.time.csv")
+    shell:
+        """
+        python workflow/scripts/time_verbose_extractor.py {wildcards.tool} 4908 0 {wildcards.chr} {input.nqueries} < {input.time} > {output}
+        """
+
+rule mergeExeTime:
+    input:
+        expand(
+            os.path.join(output_folder, "mupbwt", "{chr}", "exe.time.csv"),
+            chr = PANELS,
+        ),
+        expand(
+            os.path.join(output_folder, "mupbwtc", "{chr}", "exe.time.csv"),
+            chr = PANELS,
+        ),
+         expand(
+            os.path.join(output_folder, "mupbwt12", "{chr}", "exe.time.csv"),
+            chr = PANELS,
+        ),
+        expand(
+            os.path.join(output_folder, "mupbwtc12", "{chr}", "exe.time.csv"),
+            chr = PANELS,
+        )
+
+    output:
+        os.path.join(results_folder, "data", "exe-time.csv"),
+    conda: "../envs/csvkit.yml"
+    shell:
+        """
+        csvstack {input} > {output}
+        """
+
+rule mergeMakeTime:
+    input:
+        expand(
+            os.path.join(output_folder, "mupbwt", "{chr}", "make.time.csv"),
+            chr = PANELS,
+        ),
+        expand(
+            os.path.join(output_folder, "mupbwtc", "{chr}", "make.time.csv"),
+            chr = PANELS,
+        ),
+    output:
+        os.path.join(results_folder, "data", "make-time.csv"),
+    conda: "../envs/csvkit.yml"
+    shell:
+        """
+        csvstack {input} > {output}
+        """
+        
+rule makePlot:
+    input:
+         os.path.join(results_folder, "data", "make-time.csv"),
+         os.path.join(results_folder, "data", "exe-time.csv"),
+    params:
+        input_dir = input_folder,
+        output_dir = output_folder,
+        results_dir = results_folder,
+    output:
+        os.path.join(results_folder, "plots", "1kgb.pdf"),
+        os.path.join(results_folder, "plots", "1kgb_nodu.pdf"),
+        os.path.join(results_folder, "plots", "components.pdf"),
+        os.path.join(results_folder, "plots", "files_size.pdf"),
+        os.path.join(results_folder, "tables", "mupbwt_build.tex"),
+        os.path.join(results_folder, "tables", "mupbwt_compare.tex"),
+    conda: "../envs/results.yml"
+    shell:
+        """
+        python workflow/scripts/results.py {params.input_dir} {params.output_dir} {params.results_dir}
+        """
