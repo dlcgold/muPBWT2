@@ -32,31 +32,86 @@ void pbwt_update(uint8_t *col, uint32_t **pa, uint32_t **da, uint32_t n_h);
 
 uv_res get_uv(const pbwt_col *col, uint32_t r);
 // uint32_t get_r(const pbwt_col *col, uint32_t i);
+// static inline uint32_t get_r(const pbwt_col *col, uint32_t i) {
+//   const c_arr *p = &col->p;
+//   size_t n = p->n;
+//   if (n == 0)
+//     return 0;
+//
+//   if (i < c_arr_get(p, 0))
+//     return 0;
+//   if (i >= c_arr_get(p, n - 1))
+//     return (uint32_t)(n - 1);
+//
+//   size_t pos = 0;
+//   size_t step = 1ULL << (63 - __builtin_clzl(n));
+//
+//   for (; step > 0; step >>= 1) {
+//     size_t next_pos = pos + step;
+//     if (next_pos < n) {
+//       uint32_t val = c_arr_get(p, next_pos);
+//       if (val <= i) {
+//         pos = next_pos;
+//       }
+//     }
+//   }
+//
+//   return (uint32_t)pos;
+// }
 static inline uint32_t get_r(const pbwt_col *col, uint32_t i) {
   const c_arr *p = &col->p;
-  size_t n = p->n;
+  uint32_t n = (uint32_t)p->n;
   if (n == 0)
     return 0;
+
+  const uint8_t bits = p->bits;
+  const uint32_t *data = p->data;
 
   if (i < c_arr_get(p, 0))
     return 0;
   if (i >= c_arr_get(p, n - 1))
-    return (uint32_t)(n - 1);
+    return n - 1;
 
-  size_t pos = 0;
-  size_t step = 1ULL << (63 - __builtin_clzl(n));
+  uint32_t pos = 0;
+  uint32_t step = 1U << (31 - __builtin_clz(n));
 
   for (; step > 0; step >>= 1) {
-    size_t next_pos = pos + step;
+    uint32_t next_pos = pos + step;
     if (next_pos < n) {
-      uint32_t val = c_arr_get(p, next_pos);
+      uint64_t bit_off = (uint64_t)next_pos * bits;
+      uint32_t idx = bit_off >> 5;
+      uint32_t shift = bit_off & 31;
+
+      uint32_t val = (data[idx] >> shift);
+      if (shift + bits > 32) {
+        val |= (data[idx + 1] << (32 - shift));
+      }
+      val &= ((1U << bits) - 1);
+
       if (val <= i) {
         pos = next_pos;
       }
     }
   }
+  return pos;
+}
+static inline uint32_t get_r_with_hint(const pbwt_col *col, uint32_t i,
+                                       uint32_t hint) {
+  const c_arr *p = &col->p;
+  uint32_t n = (uint32_t)p->n;
+  if (n == 0)
+    return 0;
 
-  return (uint32_t)pos;
+  uint32_t cur_val = c_arr_get(p, hint);
+  if (cur_val <= i) {
+    if (hint + 1 < n && c_arr_get(p, hint + 1) > i)
+      return hint;
+  } else {
+    if (hint > 0 && c_arr_get(p, hint - 1) <= i)
+      return hint - 1;
+  }
+
+  return get_r(col, i);
 }
 uint32_t fl(const pbwt_col *col, uint32_t i, uint32_t r);
 uint32_t lf(const column_vec *cols, uint32_t col_idx, uint32_t i);

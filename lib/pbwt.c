@@ -343,17 +343,46 @@ uint32_t lf(const column_vec *cols, uint32_t col_idx, uint32_t i) {
 /*   return t_l; */
 /* } */
 
+/* uint32_t get_l(const pbwt *pbwt, const uint8_t *q, uint32_t i, uint32_t c_i)
+ * { */
+/*   int32_t t_i = (int32_t)i; */
+/*   uint32_t t_lf = c_i; */
+/*   uint32_t t_l = 0; */
+/**/
+/*   const pbwt_col *all_cols = pbwt->cols.a; */
+/**/
+/*   while (t_i >= 0) { */
+/*     const pbwt_col *col = &all_cols[t_i]; */
+/**/
+/*     uint32_t r = get_r(col, t_lf); */
+/*     if (q[t_i] != get_ns(col->zero, r)) { */
+/*       break; */
+/*     } */
+/**/
+/*     if (t_i > 0) { */
+/*       t_lf = lf(&pbwt->cols, (uint32_t)t_i, t_lf); */
+/*     } */
+/**/
+/*     t_i--; */
+/*     t_l++; */
+/*   } */
+/**/
+/*   return t_l; */
+/* } */
 uint32_t get_l(const pbwt *pbwt, const uint8_t *q, uint32_t i, uint32_t c_i) {
   int32_t t_i = (int32_t)i;
   uint32_t t_lf = c_i;
   uint32_t t_l = 0;
+  uint32_t last_r = 0;
 
   const pbwt_col *all_cols = pbwt->cols.a;
 
   while (t_i >= 0) {
     const pbwt_col *col = &all_cols[t_i];
 
-    uint32_t r = get_r(col, t_lf);
+    uint32_t r = get_r_with_hint(col, t_lf, last_r);
+    last_r = r;
+
     if (q[t_i] != get_ns(col->zero, r)) {
       break;
     }
