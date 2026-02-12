@@ -449,6 +449,8 @@ match_vec compute_smem(const pbwt *pbwt, const uint8_t *q, uint32_t q_n) {
         c_r--;
         uint32_t d = p_i - c_i;
         l = MIN(get_l_u(pbwt, p_p, d, i), p_l) + 1;
+        DBG("up at c = %d, pi = %d, ci = %d, d = %d, pp = %d, cp = %d, l = %d",
+            i, p_i, c_i, d, p_p, c_p, l);
       } else {
         // DOWN
         p_i = c_i;
@@ -457,6 +459,9 @@ match_vec compute_smem(const pbwt *pbwt, const uint8_t *q, uint32_t q_n) {
         c_r++;
         uint32_t d = c_i - p_i;
         l = MIN(get_l_d(pbwt, p_p, d, i), p_l) + 1;
+        DBG("down at c = %d, pi = %d, ci = %d, d = %d, pp = %d, cp = %d, l = "
+            "%d",
+            i, p_i, c_i, d, p_p, c_p, l);
       }
       p = c_p;
       // l = get_l(pbwt, q, i, c_i);
@@ -485,6 +490,7 @@ match_vec compute_smem(const pbwt *pbwt, const uint8_t *q, uint32_t q_n) {
                  .h = get_haps_ms(pbwt, p, l, i)};
       KV_PUSH_MATCH_VEC(res, m);
     }
+    DBG("update p = %d, l = %d", p, l);
     p_p = p;
     p_l = l;
   }
@@ -743,6 +749,7 @@ int_vec get_haps_ms(const pbwt *pbwt, uint32_t p, uint32_t l, uint32_t c) {
 
   while (d) {
     d_p = phi_inv_f(&pbwt->phi, t_p, c + 1);
+    DBG("testing down %d", d_p);
     if (d_p == pbwt->n_haps)
       break;
     if (phi_l(&pbwt->phi, d_p, c + 1) >= l) {
@@ -757,6 +764,7 @@ int_vec get_haps_ms(const pbwt *pbwt, uint32_t p, uint32_t l, uint32_t c) {
 
   while (u) {
     u_p = phi_f(&pbwt->phi, t_p, c + 1);
+    DBG("testing up %d", u_p);
 
     if (u_p == pbwt->n_haps)
       break;
@@ -778,9 +786,11 @@ uint32_t get_l_u(const pbwt *pbwt, uint32_t p, uint32_t n, uint32_t c) {
   uint32_t t_p = p;
   for (size_t i = 0; i < n && m != 0; i++) {
     u_p = phi_f(&pbwt->phi, t_p, c);
+    DBG("new up to %d", u_p);
     if (u_p == pbwt->n_haps)
       break;
     uint32_t t_l = phi_l(&pbwt->phi, t_p, c);
+    DBG("new up l %d", t_l);
 
     if (t_l < m) {
       m = t_l;
@@ -796,10 +806,12 @@ uint32_t get_l_d(const pbwt *pbwt, uint32_t p, uint32_t n, uint32_t c) {
   uint32_t t_p = p;
   for (size_t i = 0; i < n && m != 0; i++) {
     d_p = phi_inv_f(&pbwt->phi, t_p, c);
+    DBG("new down to %d", d_p);
 
     if (d_p == pbwt->n_haps)
       break;
     uint32_t t_l = phi_l(&pbwt->phi, d_p, c);
+    DBG("new down l %d", t_l);
 
     if (t_l < m) {
       m = t_l;
