@@ -398,6 +398,7 @@ uint32_t get_l(const pbwt *pbwt, const uint8_t *q, uint32_t i, uint32_t c_i) {
 
   return t_l;
 }
+
 match_vec compute_smem(const pbwt *pbwt, const uint8_t *q, uint32_t q_n) {
   match_vec res;
   kv_init(res);
@@ -414,6 +415,7 @@ match_vec compute_smem(const pbwt *pbwt, const uint8_t *q, uint32_t q_n) {
   uint32_t c_i = n_haps - 1;
   uint32_t c_r = c_col->e_pa.n - 1;
   uint8_t c_s = get_ns(c_col->zero, c_r);
+  uint32_t p_i = c_i;
 
   for (size_t i = 0; i < n_sites; i++) {
     c_col = &all_cols[i];
@@ -441,17 +443,23 @@ match_vec compute_smem(const pbwt *pbwt, const uint8_t *q, uint32_t q_n) {
 
       if (c_r != 0 && ((c_i < t) || (c_r == p_n - 1))) {
         // UP
+        p_i = c_i;
         c_i = c_arr_get(&c_col->p, c_r) - 1;
         c_p = c_arr_get(&c_col->e_pa, c_r - 1);
         c_r--;
+        uint32_t d = p_i - c_i;
+        l = MIN(get_l_u(pbwt, p_p, d, i), p_l) + 1;
       } else {
         // DOWN
+        p_i = c_i;
         c_i = c_arr_get(&c_col->p, c_r + 1);
         c_p = c_arr_get(&c_col->b_pa, c_r + 1);
         c_r++;
+        uint32_t d = c_i - p_i;
+        l = MIN(get_l_d(pbwt, p_p, d, i), p_l) + 1;
       }
       p = c_p;
-      l = get_l(pbwt, q, i, c_i);
+      // l = get_l(pbwt, q, i, c_i);
     }
 
     if (i < n_sites - 1) {
@@ -477,7 +485,6 @@ match_vec compute_smem(const pbwt *pbwt, const uint8_t *q, uint32_t q_n) {
                  .h = get_haps_ms(pbwt, p, l, i)};
       KV_PUSH_MATCH_VEC(res, m);
     }
-
     p_p = p;
     p_l = l;
   }
@@ -736,7 +743,6 @@ int_vec get_haps_ms(const pbwt *pbwt, uint32_t p, uint32_t l, uint32_t c) {
 
   while (d) {
     d_p = phi_inv_f(&pbwt->phi, t_p, c + 1);
-    DBG("testing down %d", d_p);
     if (d_p == pbwt->n_haps)
       break;
     if (phi_l(&pbwt->phi, d_p, c + 1) >= l) {
@@ -751,7 +757,6 @@ int_vec get_haps_ms(const pbwt *pbwt, uint32_t p, uint32_t l, uint32_t c) {
 
   while (u) {
     u_p = phi_f(&pbwt->phi, t_p, c + 1);
-    DBG("testing up %d", u_p);
 
     if (u_p == pbwt->n_haps)
       break;
@@ -765,6 +770,43 @@ int_vec get_haps_ms(const pbwt *pbwt, uint32_t p, uint32_t l, uint32_t c) {
 
   // sort_int_vec(&res);
   return res;
+}
+
+uint32_t get_l_u(const pbwt *pbwt, uint32_t p, uint32_t n, uint32_t c) {
+  uint32_t m = UINT32_MAX;
+  uint32_t u_p = 0;
+  uint32_t t_p = p;
+  for (size_t i = 0; i < n && m != 0; i++) {
+    u_p = phi_f(&pbwt->phi, t_p, c);
+    if (u_p == pbwt->n_haps)
+      break;
+    uint32_t t_l = phi_l(&pbwt->phi, t_p, c);
+
+    if (t_l < m) {
+      m = t_l;
+    }
+    t_p = u_p;
+  }
+  return m;
+}
+
+uint32_t get_l_d(const pbwt *pbwt, uint32_t p, uint32_t n, uint32_t c) {
+  uint32_t m = UINT32_MAX;
+  uint32_t d_p = 0;
+  uint32_t t_p = p;
+  for (size_t i = 0; i < n && m != 0; i++) {
+    d_p = phi_inv_f(&pbwt->phi, t_p, c);
+
+    if (d_p == pbwt->n_haps)
+      break;
+    uint32_t t_l = phi_l(&pbwt->phi, d_p, c);
+
+    if (t_l < m) {
+      m = t_l;
+    }
+    t_p = d_p;
+  }
+  return m;
 }
 
 void pbwt_query(const pbwt *pbwt, const char *filename, int threads) {
