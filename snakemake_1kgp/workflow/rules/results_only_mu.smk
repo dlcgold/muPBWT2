@@ -68,8 +68,11 @@ rule makePlot:
     output:
         b = os.path.join(results_folder, "plots", "index.pdf"),
         q = os.path.join(results_folder, "plots", "query.pdf"),
+        dc = os.path.join(results_folder, "plots", "disk.csv"),
+        d = os.path.join(results_folder, "plots", "disk.pdf"),
     conda: "../envs/results.yml"
     shell:
         """
         python workflow/scripts/plot_results.py {input.b} {input.q} {output.b} {output.q} {t}
+        python workflow/scripts/disk_plot.py {resources_folder} {input.b} {output.dc} {output.d}
         """
