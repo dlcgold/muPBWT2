@@ -68,7 +68,7 @@ rule makePlot:
     output:
         b = os.path.join(results_folder, "plots", "index.pdf"),
         q = os.path.join(results_folder, "plots", "query.pdf"),
-        dc = os.path.join(results_folder, "plots", "disk.csv"),
+        dc = os.path.join(results_folder, "data", "disk.csv"),
         d = os.path.join(results_folder, "plots", "disk.pdf"),
     conda: "../envs/results.yml"
     shell:
