@@ -13,6 +13,8 @@ input_tmp = config["folder"]["input"]
 output_tmp = config["folder"]["output"]
 
 mupbwtc = config["folder"]["mupbwtc"]
+pbml = config["folder"]["pbml"]
+t = config["folder"]["threads"]
 
 software_folder = f"resources_{n_queries}/{software_tmp}"
 input_folder = f"resources_{n_queries}/{input_tmp}"
@@ -54,7 +56,7 @@ PANELS=['21', '22']
 #include: "rules/pbwt.smk"
 # muPBWT rules
 include: "rules/mupbwt.smk"
-include: "rules/bml.smk"
+include: "rules/pbml.smk"
 # Syllable-PBWT rules 
 #include: "rules/syllable.smk"
 # bgt rules

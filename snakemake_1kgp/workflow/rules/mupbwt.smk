@@ -53,40 +53,40 @@ rule runMupbwtc:
     conda: "../envs/mupbwt.yml"
     shell:
         """
-        /usr/bin/time --verbose -o {log.time} {mupbwtc} query -i {input.mupbwt} -q {input.query} -t 1 > {output.res} 2> {log.log}
+        OMP_NUM_THREADS=1 /usr/bin/time --verbose -o {log.time} {mupbwtc} query -i {input.mupbwt} -q {input.query} -t 1 > {output.res} 2> {log.log}
         """
 
-rule runMupbwt12:
+rule runMupbwtT:
     input:
         mupbwt = os.path.join(output_folder, "mupbwt", "{chr}", "{chr}.ser"),
         query = os.path.join(input_folder, "{chr}", "query_{chr}.bcf"),
     output:
-        res = os.path.join(output_folder, "mupbwt12", "{chr}", "output.txt"),
+        res = os.path.join(output_folder, "mupbwt_{t}", "{chr}", "output.txt"),
     log:
-        log = os.path.join(output_folder, "mupbwt12", "{chr}", "exe.log"),
-        time = os.path.join(output_folder, "mupbwt12", "{chr}", "exe.time"),
+        log = os.path.join(output_folder, "mupbwt_{t}", "{chr}", "exe.log"),
+        time = os.path.join(output_folder, "mupbwt_{t}", "{chr}", "exe.time"),
     conda: "../envs/mupbwt.yml"
     resources:
         load=25
     shell:
         """
-        OMP_NUM_THREADS=12 /usr/bin/time --verbose -o {log.time}  mupbwt -l {input.mupbwt} -q {input.query} -o {output.res} &> {log.log}
+        OMP_NUM_THREADS={t} /usr/bin/time --verbose -o {log.time}  mupbwt -l {input.mupbwt} -q {input.query} -o {output.res} &> {log.log}
         """
 rule runMupbwtc12:
     input:
         mupbwt = os.path.join(output_folder, "mupbwtc", "{chr}", "{chr}.ser"),
         query = os.path.join(input_folder, "{chr}", "query_{chr}.bcf"),
     output:
-        res = os.path.join(output_folder, "mupbwtc12", "{chr}", "output.txt"),
+        res = os.path.join(output_folder, "mupbwtc_{t}", "{chr}", "output.txt"),
     log:
-        log = os.path.join(output_folder, "mupbwtc12", "{chr}", "exe.log"),
-        time = os.path.join(output_folder, "mupbwtc12", "{chr}", "exe.time"),
+        log = os.path.join(output_folder, "mupbwtc_{t}", "{chr}", "exe.log"),
+        time = os.path.join(output_folder, "mupbwtc_{t}", "{chr}", "exe.time"),
     conda: "../envs/mupbwt.yml"
     resources:
         load=25
     shell:
         """
-        /usr/bin/time --verbose -o {log.time} {mupbwtc} query -i {input.mupbwt} -q {input.query} -t 12 > {output.res} 2> {log.log}
+        OMP_NUM_THREADS={t} /usr/bin/time --verbose -o {log.time} {mupbwtc} query -i {input.mupbwt} -q {input.query} -t {t} > {output.res} 2> {log.log}
         """
 
 
