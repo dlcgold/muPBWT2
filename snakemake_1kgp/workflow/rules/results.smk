@@ -52,7 +52,7 @@ rule mergeMakeTime:
         """
         csvstack {input} > {output}
         """
-        
+
 rule makePlot:
     input:
          os.path.join(results_folder, "data", "make-time.csv"),
