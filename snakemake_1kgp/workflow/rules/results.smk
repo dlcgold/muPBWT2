@@ -86,5 +86,5 @@ rule makePlot:
     conda: "../envs/results.yml"
     shell:
         """
-        python workflow/scripts/plot_results.py {input.b} {input.q} {output.b} {output.q}
+        python workflow/scripts/plot_results.py {input.b} {input.q} {output.b} {output.q} {t}
         """

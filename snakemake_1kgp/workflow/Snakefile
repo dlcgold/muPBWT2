@@ -8,20 +8,16 @@ configfile: "config/config.yaml"
 min_version("6.4.1")
 
 n_queries = config["params"]["queries"]
-software_tmp = config["folder"]["software"]
-input_tmp = config["folder"]["input"]
-output_tmp = config["folder"]["output"]
+resources_folder = config["folder"]["resources"]
+results_folder = config["folder"]["results"]
 
 mupbwtc = config["tool"]["mupbwtc"]
 pbml = config["tool"]["pbml"]
 t = config["params"]["threads"]
 
-software_folder = f"resources_{n_queries}/{software_tmp}"
-input_folder = f"resources_{n_queries}/{input_tmp}"
-output_folder = f"resources_{n_queries}/{output_tmp}"
-results_folder = config["folder"]["res"]
+input_folder = f"{resources_folder}/input"
+output_folder = f"{resources_folder}/output_tmp"
 
-#syllable_folder = os.path.join(software_folder, "Syllable-PBWT")
 
 TOOL = [
     "mupbwt-c",

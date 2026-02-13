@@ -4,12 +4,14 @@ import sys
 import os
 
 
-def create_plots(make_csv_path, exe_csv_path, make_out, exe_out):
+def create_plots(make_csv_path, exe_csv_path, make_out, exe_out, t):
     tool_map = {
         "mupbwt": "mupbwt",
         "mupbwtc": "mupbwt2",
-        "mupbwt12": "mupbwt with 12 threads",
-        "mupbwtc12": "mupbwt2 with 12 threads",
+        "pbml": "PBML",
+        f"mupbwt_{t}": f"mupbwt with {t} threads",
+        f"mupbwtc_{t}": f"mupbwt2 with {t} threads",
+        f"pbml_{t}": f"PBML with {t} threads",
     }
 
     def load_and_prepare(path):
@@ -62,4 +64,4 @@ if __name__ == "__main__":
     if len(sys.argv) < 3:
         print("Usage: python plot_performance.py <make_csv> <exe_csv>")
     else:
-        create_plots(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4])
+        create_plots(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5])
