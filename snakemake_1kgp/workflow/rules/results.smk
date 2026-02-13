@@ -12,20 +12,35 @@ rule mergeExeTime:
     input:
         expand(
             os.path.join(output_folder, "mupbwt", "{chr}", "exe.time.csv"),
-            chr = PANELS,
+            chr = PANELS, 
+            t = t,
         ),
         expand(
             os.path.join(output_folder, "mupbwtc", "{chr}", "exe.time.csv"),
             chr = PANELS,
-        ),
-         expand(
-            os.path.join(output_folder, "mupbwt12", "{chr}", "exe.time.csv"),
-            chr = PANELS,
+            t = t,
         ),
         expand(
-            os.path.join(output_folder, "mupbwtc12", "{chr}", "exe.time.csv"),
+            os.path.join(output_folder, "mupbwt_{t}", "{chr}", "exe.time.csv"),
             chr = PANELS,
+            t = t,
+        ),
+        expand(
+            os.path.join(output_folder, "mupbwtc_{t}", "{chr}", "exe.time.csv"),
+            chr = PANELS,
+            t = t,
+        ),
+        expand(
+            os.path.join(output_folder, "pbml", "{chr}", "exe.time.csv"),
+            chr = PANELS,
+            t = t,
+        ),
+        expand(
+            os.path.join(output_folder, "pbml_{t}", "{chr}", "exe.time.csv"),
+            chr = PANELS,
+            t = t,
         )
+
 
     output:
         os.path.join(results_folder, "data", "exe-time.csv"),
@@ -40,11 +55,19 @@ rule mergeMakeTime:
         expand(
             os.path.join(output_folder, "mupbwt", "{chr}", "make.time.csv"),
             chr = PANELS,
+            t = t,
         ),
         expand(
             os.path.join(output_folder, "mupbwtc", "{chr}", "make.time.csv"),
             chr = PANELS,
+            t = t,
         ),
+        expand(
+            os.path.join(output_folder, "pbml", "{chr}", "make.time.csv"),
+            chr = PANELS,
+            t = t,
+        ),
+
     output:
         os.path.join(results_folder, "data", "make-time.csv"),
     conda: "../envs/csvkit.yml"

@@ -12,9 +12,9 @@ software_tmp = config["folder"]["software"]
 input_tmp = config["folder"]["input"]
 output_tmp = config["folder"]["output"]
 
-mupbwtc = config["folder"]["mupbwtc"]
-pbml = config["folder"]["pbml"]
-t = config["folder"]["threads"]
+mupbwtc = config["tool"]["mupbwtc"]
+pbml = config["tool"]["pbml"]
+t = config["params"]["threads"]
 
 software_folder = f"resources_{n_queries}/{software_tmp}"
 input_folder = f"resources_{n_queries}/{input_tmp}"
@@ -68,9 +68,5 @@ include: "rules/results.smk"
 ##### target rules #####
 rule all:
     input:
-        os.path.join(results_folder, "plots", "1kgb.pdf"),
-        os.path.join(results_folder, "plots", "1kgb_nodu.pdf"),
-        os.path.join(results_folder, "plots", "components.pdf"),
-        os.path.join(results_folder, "plots", "files_size.pdf"),
-        os.path.join(results_folder, "tables", "mupbwt_build.tex"),
-        os.path.join(results_folder, "tables", "mupbwt_compare.tex")
+        os.path.join(results_folder, "plots", "index.pdf"),
+        os.path.join(results_folder, "plots", "query.pdf"),
