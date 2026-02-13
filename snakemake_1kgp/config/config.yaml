@@ -1,8 +1,10 @@
 folder:
-  software: "software"
-  res: "results"
-  input: "input"
-  output: "output"
+  results: "results"
+  resources: "resources"
+tool:
   mupbwtc: "../bin/mupbwt"
+  pbml: "software/PBML/build/pbml"
+  dmupbwt: "software/Dynamic-mu-PBWT/build/dmupbwt"
 params:
   queries: "50"
+  threads: "4"
