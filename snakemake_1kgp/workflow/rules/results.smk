@@ -55,21 +55,13 @@ rule mergeMakeTime:
 
 rule makePlot:
     input:
-         os.path.join(results_folder, "data", "make-time.csv"),
-         os.path.join(results_folder, "data", "exe-time.csv"),
-    params:
-        input_dir = input_folder,
-        output_dir = output_folder,
-        results_dir = results_folder,
+        b = os.path.join(results_folder, "data", "make-time.csv"),
+        q = os.path.join(results_folder, "data", "exe-time.csv"),
     output:
-        os.path.join(results_folder, "plots", "1kgb.pdf"),
-        os.path.join(results_folder, "plots", "1kgb_nodu.pdf"),
-        os.path.join(results_folder, "plots", "components.pdf"),
-        os.path.join(results_folder, "plots", "files_size.pdf"),
-        os.path.join(results_folder, "tables", "mupbwt_build.tex"),
-        os.path.join(results_folder, "tables", "mupbwt_compare.tex"),
+        b = os.path.join(results_folder, "plots", "index.pdf"),
+        q = os.path.join(results_folder, "plots", "query.pdf"),
     conda: "../envs/results.yml"
     shell:
         """
-        python workflow/scripts/results.py {params.input_dir} {params.output_dir} {params.results_dir}
+        python workflow/scripts/plot_results.py {input.b} {input.q} {output.b} {output.q}
         """
