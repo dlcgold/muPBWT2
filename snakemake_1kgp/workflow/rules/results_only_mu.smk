@@ -74,5 +74,5 @@ rule makePlot:
     shell:
         """
         python workflow/scripts/plot_results.py {input.b} {input.q} {output.b} {output.q} {t}
-        python workflow/scripts/disk_plot.py {resources_folder} {input.b} {output.dc} {output.d}
+        python workflow/scripts/disk_plot.py {output_folder} {input.b} {output.dc} {output.d}
         """
