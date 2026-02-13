@@ -458,8 +458,9 @@ match_vec compute_smem(const pbwt *pbwt, const uint8_t *q, uint32_t q_n) {
         c_r++;
         d = c_i - p_i;
       }
-
-      if (d < 32) {
+      if (d == 1) {
+        l = MIN(phi_l(&pbwt->phi, is_up ? p_p : c_p, i), p_l) + 1;
+      } else if (d < 32) {
         uint32_t m =
             is_up ? get_l_u(pbwt, p_p, d, i) : get_l_d(pbwt, p_p, d, i);
         l = MIN(m, p_l) + 1;
