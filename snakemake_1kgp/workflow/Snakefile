@@ -13,10 +13,13 @@ results_folder = config["folder"]["results"]
 
 mupbwtc = config["tool"]["mupbwtc"]
 pbml = config["tool"]["pbml"]
+dmupbwt = config["tool"]["dmupbwt"]
+
+
 t = config["params"]["threads"]
 
 input_folder = f"{resources_folder}/input"
-output_folder = f"{resources_folder}/output_tmp"
+output_folder = f"{resources_folder}/output"
 
 
 TOOL = [
@@ -52,13 +55,13 @@ PANELS=['21', '22']
 #include: "rules/pbwt.smk"
 # muPBWT rules
 include: "rules/mupbwt.smk"
-include: "rules/pbml.smk"
+#include: "rules/pbml.smk"
 # Syllable-PBWT rules 
 #include: "rules/syllable.smk"
 # bgt rules
 #include: "rules/bgt.smk"
 # merge results and make plots/tables
-include: "rules/results.smk"
+include: "rules/results_only_mu.smk"
 
 
 ##### target rules #####
