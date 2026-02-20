@@ -1147,8 +1147,8 @@ void pbwt_query_batch(const char *pbwt_filename, const char *filename,
 
     group_vec next_groups;
     kv_init(next_groups);
-    bool should_merge = (i % 64 == 0) || (flat_groups.n > 500);
-
+    uint32_t group_limit = (n / 2 < 500) ? n / 2 : 500;
+    bool should_merge = (i % 64 == 0) || (flat_groups.n > group_limit);
     if (flat_groups.n > 0) {
       if (should_merge) {
         qsort(flat_groups.a, flat_groups.n, sizeof(smem_group), compare_groups);
