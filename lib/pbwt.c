@@ -1136,7 +1136,6 @@ void pbwt_query_batch(const char *pbwt_filename, const char *filename,
       free(local_m);
       free(local_mm);
     }
-
     group_vec flat_groups;
     kv_init(flat_groups);
 
@@ -1148,23 +1147,30 @@ void pbwt_query_batch(const char *pbwt_filename, const char *filename,
 
     group_vec next_groups;
     kv_init(next_groups);
+    bool should_merge = (i % 64 == 0) || (flat_groups.n > 500);
 
     if (flat_groups.n > 0) {
-      qsort(flat_groups.a, flat_groups.n, sizeof(smem_group), compare_groups);
+      if (should_merge) {
+        qsort(flat_groups.a, flat_groups.n, sizeof(smem_group), compare_groups);
 
-      smem_group current = flat_groups.a[0];
-      for (size_t j = 1; j < flat_groups.n; j++) {
-        smem_group next = flat_groups.a[j];
-        if (compare_groups(&current, &next) == 0) {
-          for (uint32_t w = 0; w < mask_words; w++)
-            current.q_mask[w] |= next.q_mask[w];
-          free(next.q_mask);
-        } else {
-          kv_push(smem_group, next_groups, current);
-          current = next;
+        smem_group current = flat_groups.a[0];
+        for (size_t j = 1; j < flat_groups.n; j++) {
+          smem_group next = flat_groups.a[j];
+          if (compare_groups(&current, &next) == 0) {
+            for (uint32_t w = 0; w < mask_words; w++)
+              current.q_mask[w] |= next.q_mask[w];
+            free(next.q_mask);
+          } else {
+            kv_push(smem_group, next_groups, current);
+            current = next;
+          }
+        }
+        kv_push(smem_group, next_groups, current);
+      } else {
+        for (size_t j = 0; j < flat_groups.n; j++) {
+          kv_push(smem_group, next_groups, flat_groups.a[j]);
         }
       }
-      kv_push(smem_group, next_groups, current);
     }
 
     kv_destroy(flat_groups);
