@@ -84,26 +84,27 @@ int main(int argc, char **argv) {
     }
     fprintf(stderr, "mupbwt query with %d threads\n", args.threads);
     clock_t START = clock();
-    pbwt pbwt;
+    /* pbwt pbwt; */
     /* FILE *in = fopen(args.input_file, "rb"); */
     /* pbwt_deserialize(in, &pbwt); */
     /* fclose(in); */
-    if (pbwt_deserialize_gz(args.input_file, &pbwt) != 0) {
-      fprintf(stderr, "load error %s\n", args.input_file);
-      return 1;
-    }
-    fprintf(stderr, "mupbwt load from disk in %fs\n",
-            (float)(clock() - START) / CLOCKS_PER_SEC);
+    /* if (pbwt_deserialize_gz(args.input_file, &pbwt) != 0) { */
+    /*   fprintf(stderr, "load error %s\n", args.input_file); */
+    /*   return 1; */
+    /* } */
+    /* fprintf(stderr, "mupbwt load from disk in %fs\n", */
+    /*         (float)(clock() - START) / CLOCKS_PER_SEC); */
     struct timespec STARTM, ENDM;
     clock_gettime(CLOCK_MONOTONIC, &STARTM);
-    pbwt_query(&pbwt, args.query_file, args.threads);
+    /* pbwt_query(&pbwt, args.query_file, args.threads); */
+    pbwt_query_batch(args.input_file, args.query_file, args.threads);
     clock_gettime(CLOCK_MONOTONIC, &ENDM);
     double wall_time =
         ENDM.tv_sec - STARTM.tv_sec + (ENDM.tv_nsec - STARTM.tv_nsec) / 1e9;
 
     fprintf(stderr, "Smems computed in %fs\n", wall_time);
 
-    free_pbwt(&pbwt);
+    /* free_pbwt(&pbwt); */
     // print_pbwt(&pbwt);
 
   } else if (strcmp(cmd, "stats") == 0) {

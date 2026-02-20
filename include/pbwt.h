@@ -15,49 +15,28 @@
 #include <zlib.h>
 
 typedef struct {
+  uint32_t p_p;
+  uint32_t p_l;
+  uint32_t c_i;
+  uint32_t c_r;
+  uint32_t c_p;
+  uint8_t c_s;
+  uint64_t *q_mask;
+} smem_group;
+
+typedef kvec_t(smem_group) group_vec;
+
+typedef struct {
   uint32_t n_haps;
   uint32_t n_sites;
   column_vec cols;
   phi phi;
 } pbwt;
 
-// typedef struct {
-//   uint32_t pos;
-//   match_vec matches;
-//   c_bv bv;
-// } query_res;
-
 void pbwt_build(char *filename, pbwt *pbwt, int threads);
 void pbwt_update(uint8_t *col, uint32_t **pa, uint32_t **da, uint32_t n_h);
 
 uv_res get_uv(const pbwt_col *col, uint32_t r);
-// uint32_t get_r(const pbwt_col *col, uint32_t i);
-// static inline uint32_t get_r(const pbwt_col *col, uint32_t i) {
-//   const c_arr *p = &col->p;
-//   size_t n = p->n;
-//   if (n == 0)
-//     return 0;
-//
-//   if (i < c_arr_get(p, 0))
-//     return 0;
-//   if (i >= c_arr_get(p, n - 1))
-//     return (uint32_t)(n - 1);
-//
-//   size_t pos = 0;
-//   size_t step = 1ULL << (63 - __builtin_clzl(n));
-//
-//   for (; step > 0; step >>= 1) {
-//     size_t next_pos = pos + step;
-//     if (next_pos < n) {
-//       uint32_t val = c_arr_get(p, next_pos);
-//       if (val <= i) {
-//         pos = next_pos;
-//       }
-//     }
-//   }
-//
-//   return (uint32_t)pos;
-// }
 static inline __attribute__((always_inline)) uint32_t get_r(const pbwt_col *col,
                                                             uint32_t i) {
   const c_arr *p = &col->p;
@@ -174,4 +153,6 @@ static void pbwt_print_size(const pbwt *p) {
   printf("----------------------------\n");
   printf("Total PBWT Size:      %.4f MB\n", total_size_mb);
 }
+void pbwt_query_batch(const char *pbwt_filename, const char *filename,
+                      int threads);
 #endif

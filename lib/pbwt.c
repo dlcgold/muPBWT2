@@ -468,32 +468,6 @@ match_vec compute_smem(const pbwt *pbwt, const uint8_t *q, uint32_t q_n) {
       }
 
       p = c_p;
-      /* if (c_r != 0 && ((c_i < t) || (c_r == p_n - 1))) { */
-      /*   // UP */
-      /*   p_i = c_i; */
-      /*   c_i = c_arr_get(&c_col->p, c_r) - 1; */
-      /*   c_p = c_arr_get(&c_col->e_pa, c_r - 1); */
-      /*   c_r--; */
-      /*   uint32_t d = p_i - c_i; */
-      /*   if (d < 32) */
-      /*     l = MIN(get_l_u(pbwt, p_p, d, i), p_l) + 1; */
-      /*   else */
-      /*     l = get_l(pbwt, q, i, c_i); */
-      /**/
-      /* } else { */
-      /*   // DOWN */
-      /*   p_i = c_i; */
-      /*   c_i = c_arr_get(&c_col->p, c_r + 1); */
-      /*   c_p = c_arr_get(&c_col->b_pa, c_r + 1); */
-      /*   c_r++; */
-      /*   uint32_t d = c_i - p_i; */
-      /*   if (d < 32) */
-      /*     l = MIN(get_l_d(pbwt, p_p, d, i), p_l) + 1; */
-      /*   else */
-      /*     l = get_l(pbwt, q, i, c_i); */
-      /* } */
-      /* p = c_p; */
-      /* // l = get_l(pbwt, q, i, c_i); */
     }
 
     if (i < n_sites - 1) {
@@ -618,46 +592,6 @@ uint32_t get_l_d(const pbwt *pbwt, uint32_t p, uint32_t n, uint32_t c) {
   }
   return (m == UINT32_MAX) ? 0 : m;
 }
-/* uint32_t get_l_u(const pbwt *pbwt, uint32_t p, uint32_t n, uint32_t c) { */
-/*   int32_t m = INT32_MAX; */
-/*   uint32_t u_p = 0; */
-/*   uint32_t t_p = p; */
-/*   for (size_t i = 0; i < n && m > 0; i++) { */
-/*     u_p = phi_f(&pbwt->phi, t_p, c); */
-/*     DBG("new up to %d", u_p); */
-/*     if (u_p == pbwt->n_haps) */
-/*       break; */
-/*     uint32_t t_l = phi_l(&pbwt->phi, t_p, c); */
-/*     DBG("new up l %d", t_l); */
-/**/
-/*     if (t_l < m) { */
-/*       m = t_l; */
-/*     } */
-/*     t_p = u_p; */
-/*   } */
-/*   return m; */
-/* } */
-/**/
-/* uint32_t get_l_d(const pbwt *pbwt, uint32_t p, uint32_t n, uint32_t c) { */
-/*   int32_t m = INT32_MAX; */
-/*   uint32_t d_p = 0; */
-/*   uint32_t t_p = p; */
-/*   for (size_t i = 0; i < n && m > 0; i++) { */
-/*     d_p = phi_inv_f(&pbwt->phi, t_p, c); */
-/*     DBG("new down to %d", d_p); */
-/**/
-/*     if (d_p == pbwt->n_haps) */
-/*       break; */
-/*     uint32_t t_l = phi_l(&pbwt->phi, d_p, c); */
-/*     DBG("new down l %d", t_l); */
-/**/
-/*     if (t_l < m) { */
-/*       m = t_l; */
-/*     } */
-/*     t_p = d_p; */
-/*   } */
-/*   return m; */
-/* } */
 
 void pbwt_query(const pbwt *pbwt, const char *filename, int threads) {
   omp_set_num_threads(threads);
@@ -678,18 +612,18 @@ void pbwt_query(const pbwt *pbwt, const char *filename, int threads) {
   fprintf(stderr, "Found %d queries\n", n);
   uint32_t check_s = 0;
 
-  // c_bv *q_p = (c_bv *)malloc(n * sizeof(c_bv));
   uint8_t **q_p = malloc(n * sizeof(uint8_t *));
 
   match_vec *matches = (match_vec *)malloc(n * sizeof(match_vec));
 
   for (size_t i = 0; i < n; i++) {
-    // q_p[i] = c_bv_init(pbwt->n_sites);
     q_p[i] = malloc(pbwt->n_sites * sizeof(uint8_t));
     kv_init(matches[i]);
   }
   fprintf(stderr, "Allocated arrays for queries\n");
   bool check = true;
+  int32_t *gt_arr = NULL;
+  int32_t ngt_arr = 0;
 
   while (bcf_read(fp, hdr, rec) >= 0) {
 
@@ -697,16 +631,9 @@ void pbwt_query(const pbwt *pbwt, const char *filename, int threads) {
 
     bcf_unpack(rec, BCF_UN_ALL);
     uint32_t n_c = 0;
-    int32_t *gt_arr = NULL, ngt_arr = 0;
     int i, j, ngt, nsmpl = bcf_hdr_nsamples(hdr);
     ngt = bcf_get_genotypes(hdr, rec, &gt_arr, &ngt_arr);
     int max_ploidy = ngt / nsmpl;
-    /* if (check && max_ploidy < n) { */
-    /*   n = max_ploidy; */
-    /*   check = false; */
-    /*   q_p = (c_bv *)realloc(q_p, n * sizeof(c_bv)); */
-    /*   matches = (match_vec *)realloc(matches, n * sizeof(match_vec)); */
-    /* } */
 
     for (i = 0; i < nsmpl; i++) {
       int32_t *ptr = gt_arr + i * max_ploidy;
@@ -720,15 +647,15 @@ void pbwt_query(const pbwt *pbwt, const char *filename, int threads) {
         uint32_t idx = i + i + j;
         uint32_t b = bcf_gt_allele(ptr[j]);
         if (b == 1) {
-          // c_bv_set(&q_p[idx], check_s - 1);
           q_p[idx][check_s - 1] = 1;
         } else {
           q_p[idx][check_s - 1] = 0;
         }
       }
     }
-    free(gt_arr);
   }
+  free(gt_arr);
+
   bcf_destroy(rec);
   bcf_hdr_destroy(hdr);
   bcf_close(fp);
@@ -740,7 +667,6 @@ void pbwt_query(const pbwt *pbwt, const char *filename, int threads) {
   }
 
   fprintf(stderr, "Loaded queries\n");
-  // #pragma omp parallel for
 #pragma omp parallel for default(none) shared(matches, pbwt, q_p, n)
   for (size_t i = 0; i < n; i++) {
     matches[i] = compute_smem(pbwt, q_p[i], i);
@@ -783,11 +709,10 @@ int pbwt_serialize_gz(const char *path, const pbwt *p) {
   gzwrite(fp, &p->n_haps, sizeof(uint32_t));
   gzwrite(fp, &p->n_sites, sizeof(uint32_t));
 
+  phi_serialize_gz(&p->phi, fp);
   for (size_t i = 0; i < p->cols.n; i++) {
     pbwt_col_serialize_gz(fp, &p->cols.a[i]);
   }
-
-  phi_serialize_gz(&p->phi, fp);
 
   gzclose(fp);
   return 0;
@@ -805,6 +730,8 @@ int pbwt_deserialize_gz(const char *path, pbwt *p) {
     goto error;
   if (gzread(fp, &p->n_sites, sizeof(uint32_t)) != sizeof(uint32_t))
     goto error;
+  if (phi_deserialize_gz(&p->phi, fp) != 0)
+    goto error;
 
   p->cols.n = p->n_sites + 1;
   p->cols.m = p->n_sites + 1;
@@ -814,9 +741,6 @@ int pbwt_deserialize_gz(const char *path, pbwt *p) {
     if (pbwt_col_deserialize_gz(fp, &p->cols.a[i]) != 0)
       goto error;
   }
-
-  if (phi_deserialize_gz(&p->phi, fp) != 0)
-    goto error;
 
   gzclose(fp);
   return 0;
@@ -831,10 +755,11 @@ int pbwt_serialize(FILE *fp, const pbwt *p) {
     return -1;
   fwrite(&p->n_haps, sizeof(uint32_t), 1, fp);
   fwrite(&p->n_sites, sizeof(uint32_t), 1, fp);
+  phi_serialize(&p->phi, fp);
+
   for (size_t i = 0; i < p->cols.n; i++) {
     pbwt_col_serialize(fp, &p->cols.a[i]);
   }
-  phi_serialize(&p->phi, fp);
   return 0;
 }
 
@@ -846,11 +771,12 @@ int pbwt_deserialize(FILE *fp, pbwt *p) {
   p->cols.n = p->n_sites + 1;
   p->cols.m = p->n_sites + 1;
   p->cols.a = (pbwt_col *)malloc(sizeof(pbwt_col) * (p->n_sites + 1));
+  phi_deserialize(&p->phi, fp);
+
   for (size_t i = 0; i < p->cols.n; i++) {
     // printf("column %zu\n", i);
     pbwt_col_deserialize(fp, &p->cols.a[i]);
   }
-  phi_deserialize(&p->phi, fp);
   return 0;
 }
 
@@ -902,46 +828,561 @@ void print_da(const pbwt *p, uint32_t c) {
   print_kvec_uint32(&da);
 }
 
-#if 0
-void print_lce(const pbwt *pbwt, uint32_t c) {
-  const pbwt_col *col = &pbwt->cols.a[c];
-  uint32_t n_haps = pbwt->n_haps;
+static void emit_smems(match_vec *matches, const uint64_t *mask,
+                       uint32_t mask_words, uint32_t p_p, uint32_t p_l,
+                       uint32_t e, const pbwt *pbwt) {
+  if (p_p >= pbwt->n_haps)
+    return;
 
-  for (uint32_t i = 0; i < n_haps; i++) {
-    for (uint32_t j = i + 1; j < n_haps; j++) {
+  int_vec haps = get_haps_ms(pbwt, p_p, p_l, e);
 
-      uint32_t r_i = c_arr_rank(&col->b_s, i + 1) - 1;
-
-      uint32_t r_j = c_arr_rank(&col->b_s, j + 1) - 1;
-      /* printf("%d %d\n", r_i, r_j); */
-
-      uint32_t lce = pbwt_lce(pbwt, i, r_i, j, r_j, c);
-
-      printf("(%d, %d, %d)\n", i, j, lce);
+  for (uint32_t w = 0; w < mask_words; w++) {
+    if (!mask[w])
+      continue;
+    for (int b = 0; b < 64; b++) {
+      if ((mask[w] >> b) & 1) {
+        uint32_t q_idx = w * 64 + b;
+        match m = {.l = p_l, .q_n = q_idx, .e = e};
+        kv_init(m.h);
+        for (size_t hi = 0; hi < kv_size(haps); hi++) {
+          kv_push(uint32_t, m.h, kv_A(haps, hi));
+        }
+        KV_PUSH_MATCH_VEC(matches[q_idx], m);
+      }
     }
   }
-  printf("\n");
+  kv_destroy(haps);
 }
 
-void print_row(const pbwt *pbwt, uint32_t r) {
-  uint32_t n_sites = pbwt->n_sites;
-  uint32_t p = r;
-  uint32_t run = c_arr_rank(&pbwt->cols.a[0].f_s, r + 1) - 1;
+static void merge_or_push(group_vec *vec, smem_group gs, uint32_t mask_words) {
+  for (size_t i = 0; i < kv_size(*vec); i++) {
+    smem_group *existing = &kv_A(*vec, i);
+    if (existing->p_p == gs.p_p && existing->p_l == gs.p_l &&
+        existing->c_i == gs.c_i && existing->c_r == gs.c_r &&
+        existing->c_p == gs.c_p && existing->c_s == gs.c_s) {
 
-  for (uint32_t c = 0; c < n_sites; c++) {
-    const pbwt_col *col = &pbwt->cols.a[c];
-    uint32_t bit = c_bv_get(&col->b_bits, run);
-    printf("%u", bit);
-
-    if (col->cf_ds > 0) {
-      map_res m = pbwt_for(pbwt, p, run, c);
-      if (m.i == UINT32_MAX)
-        break;
-      p = m.i;
-      run = m.r;
+      for (uint32_t w = 0; w < mask_words; w++) {
+        existing->q_mask[w] |= gs.q_mask[w];
+      }
+      free(gs.q_mask);
+      return;
     }
   }
-
-  printf("\n");
+  kv_push(smem_group, *vec, gs);
 }
-#endif
+
+/* void pbwt_query_batch(const char *pbwt_filename, const char *filename, */
+/*                       int threads) { */
+/*   omp_set_num_threads(threads); */
+/*   pbwt p; */
+/*   gzFile fpp = gzopen(pbwt_filename, "rb"); */
+/**/
+/*   if (gzread(fpp, &p.n_haps, sizeof(uint32_t)) != sizeof(uint32_t)) */
+/*     goto error; */
+/*   if (gzread(fpp, &p.n_sites, sizeof(uint32_t)) != sizeof(uint32_t)) */
+/*     goto error; */
+/*   if (phi_deserialize_gz(&p.phi, fpp) != 0) */
+/*     goto error; */
+/**/
+/*   DBG("%d x %d", p.n_haps, p.n_sites); */
+/*   pbwt_col c_col; */
+/*   if (pbwt_col_deserialize_gz(fpp, &c_col) != 0) */
+/*     goto error; */
+/**/
+/*   htsFile *fp = hts_open(filename, "rb"); */
+/**/
+/*   bcf_hdr_t *hdr = bcf_hdr_read(fp); */
+/*   bcf1_t *rec = bcf_init(); */
+/**/
+/*   uint32_t n = bcf_hdr_nsamples(hdr) * 2; */
+/**/
+/*   fprintf(stderr, "Found %d queries\n", n); */
+/*   uint32_t check_s = 0; */
+/**/
+/*   match_vec *matches = (match_vec *)malloc(n * sizeof(match_vec)); */
+/**/
+/*   for (size_t i = 0; i < n; i++) { */
+/*     kv_init(matches[i]); */
+/*   } */
+/*   bool check = true; */
+/*   int32_t *gt_arr = NULL; */
+/*   int32_t ngt_arr = 0; */
+/**/
+/*   uint8_t *q_col = (uint8_t *)malloc(n * sizeof(uint8_t)); */
+/**/
+/*   uint32_t mask_words = (n + 63) / 64; */
+/*   group_vec active_groups; */
+/*   kv_init(active_groups); */
+/**/
+/*   smem_group initial = {0}; */
+/*   initial.p_p = 0; */
+/*   initial.p_l = 0; */
+/*   initial.c_i = p.n_haps - 1; */
+/*   initial.c_r = c_col.e_pa.n - 1; */
+/*   initial.c_p = c_arr_get(&c_col.e_pa, initial.c_r); */
+/*   initial.c_s = get_ns(c_col.zero, initial.c_r); */
+/*   initial.q_mask = (uint64_t *)calloc(mask_words, sizeof(uint64_t)); */
+/**/
+/*   for (uint32_t q = 0; q < n; q++) */
+/*     initial.q_mask[q / 64] |= (1ULL << (q % 64)); */
+/*   kv_push(smem_group, active_groups, initial); */
+/*   fprintf(stderr, "Allocated arrays\n"); */
+/**/
+/*   uint32_t i = 0; */
+/*   while (bcf_read(fp, hdr, rec) >= 0 && i < p.n_sites) { */
+/*     DBG("at %d", i); */
+/**/
+/*     bcf_unpack(rec, BCF_UN_ALL); */
+/*     int nsmpl = bcf_hdr_nsamples(hdr); */
+/*     int ngt = bcf_get_genotypes(hdr, rec, &gt_arr, &ngt_arr); */
+/*     int max_ploidy = ngt / nsmpl; */
+/**/
+/*     for (int idx = 0; idx < nsmpl; idx++) { */
+/*       int32_t *ptr = gt_arr + idx * max_ploidy; */
+/*       for (int j = 0; j < max_ploidy; j++) { */
+/*         if (ptr[j] == bcf_int32_vector_end) */
+/*           break; */
+/*         if (bcf_gt_is_missing(ptr[j])) */
+/*           exit(-1); */
+/*         q_col[idx * 2 + j] = bcf_gt_allele(ptr[j]); */
+/*       } */
+/*     } */
+/**/
+/*     pbwt_col next_col; */
+/*     bool has_next = (i < p.n_sites - 1); */
+/*     if (has_next) { */
+/*       if (pbwt_col_deserialize_gz(fpp, &next_col) != 0) */
+/*         goto error; */
+/*     } */
+/**/
+/*     group_vec next_groups; */
+/*     kv_init(next_groups); */
+/**/
+/*     for (size_t g = 0; g < kv_size(active_groups); g++) { */
+/*       smem_group *gs = &kv_A(active_groups, g); */
+/*       uint64_t *mask_match = calloc(mask_words, sizeof(uint64_t)); */
+/*       uint64_t *mask_mismatch = calloc(mask_words, sizeof(uint64_t)); */
+/*       bool has_m = false, has_mm = false; */
+/**/
+/*       for (uint32_t w = 0; w < mask_words; w++) { */
+/*         if (gs->q_mask[w] == 0) */
+/*           continue; */
+/*         for (int b = 0; b < 64; b++) { */
+/*           if ((gs->q_mask[w] >> b) & 1) { */
+/*             uint32_t q_idx = w * 64 + b; */
+/*             if (q_col[q_idx] == gs->c_s) { */
+/*               mask_match[w] |= (1ULL << b); */
+/*               has_m = true; */
+/*             } else { */
+/*               mask_mismatch[w] |= (1ULL << b); */
+/*               has_mm = true; */
+/*             } */
+/*           } */
+/*         } */
+/*       } */
+/**/
+/*       if (has_m) { */
+/*         smem_group n_gs = *gs; */
+/*         uint32_t cur_p = gs->c_p; */
+/*         uint32_t cur_l = (i != 0 && gs->p_p == cur_p) ? gs->p_l + 1 : 1; */
+/**/
+/*         if (i > 0 && gs->p_p != cur_p && gs->p_l > 0 && gs->p_l >= cur_l) {
+ */
+/*           emit_smems(matches, mask_match, mask_words, gs->p_p, gs->p_l, i -
+ * 1, */
+/*                      &p); */
+/*         } */
+/*         if (i == p.n_sites - 1 && cur_l != 0) { */
+/*           emit_smems(matches, mask_match, mask_words, cur_p, cur_l, i, &p);
+ */
+/*         } */
+/**/
+/*         if (has_next) { */
+/*           n_gs.c_i = fl(&c_col, gs->c_i, gs->c_r); */
+/*           n_gs.c_r = get_r(&next_col, n_gs.c_i); */
+/*           n_gs.c_s = get_ns(next_col.zero, n_gs.c_r); */
+/*         } */
+/*         n_gs.p_p = cur_p; */
+/*         n_gs.p_l = cur_l; */
+/*         n_gs.q_mask = mask_match; */
+/*         merge_or_push(&next_groups, n_gs, mask_words); */
+/*       } else { */
+/*         free(mask_match); */
+/*       } */
+/*       if (has_mm) { */
+/*         smem_group n_gs = *gs; */
+/*         uint32_t t = c_arr_get(&c_col.t, gs->c_r); */
+/*         uint32_t p_n = c_col.p.n; */
+/*         uint32_t cur_p, cur_l; */
+/**/
+/*         if (p_n == 1) { */
+/*           cur_p = p.n_haps; */
+/*           cur_l = 0; */
+/*           if (has_next) { */
+/*             n_gs.c_p = c_arr_get(&next_col.e_pa, next_col.e_pa.n - 1); */
+/*             n_gs.c_i = p.n_haps - 1; */
+/*             n_gs.c_r = next_col.e_pa.n - 1; */
+/*             n_gs.c_s = get_ns(next_col.zero, n_gs.c_r); */
+/*           } */
+/*         } else { */
+/*           uint32_t d; */
+/*           bool is_up = */
+/*               (gs->c_r != 0 && ((gs->c_i < t) || (gs->c_r == p_n - 1))); */
+/**/
+/*           if (is_up) { */
+/*             n_gs.c_i = c_arr_get(&c_col.p, gs->c_r) - 1; */
+/*             n_gs.c_p = c_arr_get(&c_col.e_pa, gs->c_r - 1); */
+/*             n_gs.c_r--; */
+/*             d = gs->c_i - n_gs.c_i; */
+/*           } else { */
+/*             n_gs.c_i = c_arr_get(&c_col.p, gs->c_r + 1); */
+/*             n_gs.c_p = c_arr_get(&c_col.b_pa, gs->c_r + 1); */
+/*             n_gs.c_r++; */
+/*             d = n_gs.c_i - gs->c_i; */
+/*           } */
+/**/
+/*           if (gs->p_p < p.n_haps) { */
+/*             uint32_t m = */
+/*                 is_up ? get_l_u(&p, gs->p_p, d, i) : get_l_d(&p, gs->p_p, d,
+ * i); */
+/*             cur_l = MIN(m, gs->p_l) + 1; */
+/*           } else { */
+/*             cur_l = 1; */
+/*           } */
+/*           cur_p = n_gs.c_p; */
+/**/
+/*           if (has_next) { */
+/*             n_gs.c_i = fl(&c_col, n_gs.c_i, n_gs.c_r); */
+/*             n_gs.c_r = get_r(&next_col, n_gs.c_i); */
+/*             n_gs.c_s = get_ns(next_col.zero, n_gs.c_r); */
+/*           } */
+/*         } */
+/**/
+/*         if (i > 0 && gs->p_p != cur_p && gs->p_l > 0 && gs->p_l >= cur_l) {
+ */
+/*           emit_smems(matches, mask_mismatch, mask_words, gs->p_p, gs->p_l, */
+/*                      i - 1, &p); */
+/*         } */
+/*         if (i == p.n_sites - 1 && cur_l != 0) { */
+/*           emit_smems(matches, mask_mismatch, mask_words, cur_p, cur_l, i,
+ * &p); */
+/*         } */
+/**/
+/*         n_gs.p_p = cur_p; */
+/*         n_gs.p_l = cur_l; */
+/*         n_gs.q_mask = mask_mismatch; */
+/*         merge_or_push(&next_groups, n_gs, mask_words); */
+/*       } else { */
+/*         free(mask_mismatch); */
+/*       } */
+/*       free(gs->q_mask); */
+/*     } */
+/*     kv_destroy(active_groups); */
+/*     active_groups = next_groups; */
+/**/
+/*     free_pbwt_col(&c_col); */
+/*     if (has_next) */
+/*       c_col = next_col; */
+/*     i++; */
+/*   } */
+/**/
+/*   for (size_t g = 0; g < kv_size(active_groups); g++) */
+/*     free(kv_A(active_groups, g).q_mask); */
+/*   kv_destroy(active_groups); */
+/**/
+/*   free(q_col); */
+/**/
+/*   free(gt_arr); */
+/*   bcf_destroy(rec); */
+/*   bcf_hdr_destroy(hdr); */
+/*   bcf_close(fp); */
+/**/
+/*   if (i != p.n_sites) { */
+/*     fprintf(stderr, "ERROR: pbwt sites = %d and query sites = %d", p.n_sites,
+ */
+/*             i); */
+/*     exit(-1); */
+/*   } */
+/**/
+/*   for (size_t i = 0; i < n; i++) { */
+/*     match_vec_print(&matches[i]); */
+/*     match_vec_free(&matches[i]); */
+/*   } */
+/*   free(matches); */
+/**/
+/*   phi_free(&p.phi); */
+/*   gzclose(fpp); */
+/*   return; */
+/* error: */
+/*   gzclose(fpp); */
+/* } */
+
+void pbwt_query_batch(const char *pbwt_filename, const char *filename,
+                      int threads) {
+  omp_set_num_threads(threads);
+  pbwt p;
+  gzFile fpp = gzopen(pbwt_filename, "rb");
+
+  if (gzread(fpp, &p.n_haps, sizeof(uint32_t)) != sizeof(uint32_t))
+    goto error;
+  if (gzread(fpp, &p.n_sites, sizeof(uint32_t)) != sizeof(uint32_t))
+    goto error;
+  if (phi_deserialize_gz(&p.phi, fpp) != 0)
+    goto error;
+
+  DBG("%d x %d", p.n_haps, p.n_sites);
+  pbwt_col c_col;
+  if (pbwt_col_deserialize_gz(fpp, &c_col) != 0)
+    goto error;
+
+  htsFile *fp = hts_open(filename, "rb");
+  bcf_hdr_t *hdr = bcf_hdr_read(fp);
+  bcf1_t *rec = bcf_init();
+
+  uint32_t n = bcf_hdr_nsamples(hdr) * 2;
+
+  fprintf(stderr, "Found %d queries\n", n);
+  uint32_t check_s = 0;
+
+  match_vec *matches = (match_vec *)malloc(n * sizeof(match_vec));
+  for (size_t i = 0; i < n; i++) {
+    kv_init(matches[i]);
+  }
+
+  int32_t *gt_arr = NULL;
+  int32_t ngt_arr = 0;
+  uint8_t *q_col = (uint8_t *)malloc(n * sizeof(uint8_t));
+
+  uint32_t mask_words = (n + 63) / 64;
+  group_vec active_groups;
+  kv_init(active_groups);
+
+  smem_group initial = {0};
+  initial.p_p = 0;
+  initial.p_l = 0;
+  initial.c_i = p.n_haps - 1;
+  initial.c_r = c_col.e_pa.n - 1;
+  initial.c_p = c_arr_get(&c_col.e_pa, initial.c_r);
+  initial.c_s = get_ns(c_col.zero, initial.c_r);
+  initial.q_mask = (uint64_t *)calloc(mask_words, sizeof(uint64_t));
+
+  for (uint32_t q = 0; q < n; q++)
+    initial.q_mask[q / 64] |= (1ULL << (q % 64));
+  kv_push(smem_group, active_groups, initial);
+  fprintf(stderr, "Allocated arrays\n");
+
+  int max_threads = omp_get_max_threads();
+  group_vec *thread_next_groups =
+      (group_vec *)malloc(max_threads * sizeof(group_vec));
+  for (int t = 0; t < max_threads; t++) {
+    kv_init(thread_next_groups[t]);
+  }
+
+  uint32_t i = 0;
+  while (bcf_read(fp, hdr, rec) >= 0 && i < p.n_sites) {
+    DBG("at %d", i);
+
+    bcf_unpack(rec, BCF_UN_ALL);
+    int nsmpl = bcf_hdr_nsamples(hdr);
+    int ngt = bcf_get_genotypes(hdr, rec, &gt_arr, &ngt_arr);
+    int max_ploidy = ngt / nsmpl;
+
+    for (int idx = 0; idx < nsmpl; idx++) {
+      int32_t *ptr = gt_arr + idx * max_ploidy;
+      for (int j = 0; j < max_ploidy; j++) {
+        if (ptr[j] == bcf_int32_vector_end)
+          break;
+        if (bcf_gt_is_missing(ptr[j]))
+          exit(-1);
+        q_col[idx * 2 + j] = bcf_gt_allele(ptr[j]);
+      }
+    }
+
+    pbwt_col next_col;
+    bool has_next = (i < p.n_sites - 1);
+    if (has_next) {
+      if (pbwt_col_deserialize_gz(fpp, &next_col) != 0)
+        goto error;
+    }
+
+    for (int t = 0; t < max_threads; t++) {
+      thread_next_groups[t].n = 0;
+    }
+
+#pragma omp parallel default(none)                                             \
+    shared(active_groups, thread_next_groups, mask_words, q_col, c_col,        \
+               next_col, has_next, p, i, matches)
+    {
+      int tid = omp_get_thread_num();
+
+#pragma omp for schedule(dynamic)
+      for (size_t g = 0; g < kv_size(active_groups); g++) {
+        smem_group *gs = &kv_A(active_groups, g);
+        uint64_t *mask_match = calloc(mask_words, sizeof(uint64_t));
+        uint64_t *mask_mismatch = calloc(mask_words, sizeof(uint64_t));
+        bool has_m = false, has_mm = false;
+
+        for (uint32_t w = 0; w < mask_words; w++) {
+          if (gs->q_mask[w] == 0)
+            continue;
+          for (int b = 0; b < 64; b++) {
+            if ((gs->q_mask[w] >> b) & 1) {
+              uint32_t q_idx = w * 64 + b;
+              if (q_col[q_idx] == gs->c_s) {
+                mask_match[w] |= (1ULL << b);
+                has_m = true;
+              } else {
+                mask_mismatch[w] |= (1ULL << b);
+                has_mm = true;
+              }
+            }
+          }
+        }
+
+        if (has_m) {
+          smem_group n_gs = *gs;
+          uint32_t cur_p = gs->c_p;
+          uint32_t cur_l = (i != 0 && gs->p_p == cur_p) ? gs->p_l + 1 : 1;
+
+          if (i > 0 && gs->p_p != cur_p && gs->p_l > 0 && gs->p_l >= cur_l) {
+            emit_smems(matches, mask_match, mask_words, gs->p_p, gs->p_l, i - 1,
+                       &p);
+          }
+          if (i == p.n_sites - 1 && cur_l != 0) {
+            emit_smems(matches, mask_match, mask_words, cur_p, cur_l, i, &p);
+          }
+
+          if (has_next) {
+            n_gs.c_i = fl(&c_col, gs->c_i, gs->c_r);
+            n_gs.c_r = get_r(&next_col, n_gs.c_i);
+            n_gs.c_s = get_ns(next_col.zero, n_gs.c_r);
+          }
+          n_gs.p_p = cur_p;
+          n_gs.p_l = cur_l;
+          n_gs.q_mask = mask_match;
+          merge_or_push(&thread_next_groups[tid], n_gs,
+                        mask_words); // <--- LOCALE AL THREAD
+        } else {
+          free(mask_match);
+        }
+
+        if (has_mm) {
+          smem_group n_gs = *gs;
+          uint32_t t = c_arr_get(&c_col.t, gs->c_r);
+          uint32_t p_n = c_col.p.n;
+          uint32_t cur_p, cur_l;
+
+          if (p_n == 1) {
+            cur_p = p.n_haps;
+            cur_l = 0;
+            if (has_next) {
+              n_gs.c_p = c_arr_get(&next_col.e_pa, next_col.e_pa.n - 1);
+              n_gs.c_i = p.n_haps - 1;
+              n_gs.c_r = next_col.e_pa.n - 1;
+              n_gs.c_s = get_ns(next_col.zero, n_gs.c_r);
+            }
+          } else {
+            uint32_t d;
+            bool is_up =
+                (gs->c_r != 0 && ((gs->c_i < t) || (gs->c_r == p_n - 1)));
+
+            if (is_up) {
+              n_gs.c_i = c_arr_get(&c_col.p, gs->c_r) - 1;
+              n_gs.c_p = c_arr_get(&c_col.e_pa, gs->c_r - 1);
+              n_gs.c_r--;
+              d = gs->c_i - n_gs.c_i;
+            } else {
+              n_gs.c_i = c_arr_get(&c_col.p, gs->c_r + 1);
+              n_gs.c_p = c_arr_get(&c_col.b_pa, gs->c_r + 1);
+              n_gs.c_r++;
+              d = n_gs.c_i - gs->c_i;
+            }
+
+            if (gs->p_p < p.n_haps) {
+              uint32_t m = is_up ? get_l_u(&p, gs->p_p, d, i)
+                                 : get_l_d(&p, gs->p_p, d, i);
+              cur_l = MIN(m, gs->p_l) + 1;
+            } else {
+              cur_l = 1;
+            }
+            cur_p = n_gs.c_p;
+
+            if (has_next) {
+              n_gs.c_i = fl(&c_col, n_gs.c_i, n_gs.c_r);
+              n_gs.c_r = get_r(&next_col, n_gs.c_i);
+              n_gs.c_s = get_ns(next_col.zero, n_gs.c_r);
+            }
+          }
+
+          if (i > 0 && gs->p_p != cur_p && gs->p_l > 0 && gs->p_l >= cur_l) {
+            emit_smems(matches, mask_mismatch, mask_words, gs->p_p, gs->p_l,
+                       i - 1, &p);
+          }
+          if (i == p.n_sites - 1 && cur_l != 0) {
+            emit_smems(matches, mask_mismatch, mask_words, cur_p, cur_l, i, &p);
+          }
+
+          n_gs.p_p = cur_p;
+          n_gs.p_l = cur_l;
+          n_gs.q_mask = mask_mismatch;
+          merge_or_push(&thread_next_groups[tid], n_gs, mask_words);
+        } else {
+          free(mask_mismatch);
+        }
+
+        free(gs->q_mask);
+      }
+    }
+
+    group_vec next_groups;
+    kv_init(next_groups);
+    for (int t = 0; t < max_threads; t++) {
+      for (size_t g = 0; g < kv_size(thread_next_groups[t]); g++) {
+        merge_or_push(&next_groups, kv_A(thread_next_groups[t], g), mask_words);
+      }
+    }
+
+    kv_destroy(active_groups);
+    active_groups = next_groups;
+
+    free_pbwt_col(&c_col);
+    if (has_next)
+      c_col = next_col;
+    i++;
+  }
+
+  for (size_t g = 0; g < kv_size(active_groups); g++)
+    free(kv_A(active_groups, g).q_mask);
+  kv_destroy(active_groups);
+
+  for (int t = 0; t < max_threads; t++) {
+    kv_destroy(thread_next_groups[t]);
+  }
+  free(thread_next_groups);
+
+  free(q_col);
+  free(gt_arr);
+  bcf_destroy(rec);
+  bcf_hdr_destroy(hdr);
+  bcf_close(fp);
+
+  if (i != p.n_sites) {
+    fprintf(stderr, "ERROR: pbwt sites = %d and query sites = %d", p.n_sites,
+            i);
+    exit(-1);
+  }
+
+  for (size_t q = 0; q < n; q++) {
+    match_vec_print(&matches[q]);
+    match_vec_free(&matches[q]);
+  }
+  free(matches);
+
+  phi_free(&p.phi);
+  gzclose(fpp);
+  return;
+
+error:
+  if (fpp)
+    gzclose(fpp);
+}
