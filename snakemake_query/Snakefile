@@ -114,7 +114,7 @@ rule query_pbml:
     threads: THREADS
     resources:
         query_slots=1
-    shell: "{EXEC_PBML} query -i {input.idx} -q {input.query} -o {output} -t {threads}"
+    shell: "OMP_NUM_THREADS={threads} {EXEC_PBML} query -i {input.idx} -q {input.query} -o {output} -t {threads}"
 
 rule query_pbmlRecon:
     input:
@@ -126,7 +126,7 @@ rule query_pbmlRecon:
     threads: THREADS
     resources:
         query_slots=1
-    shell: "{EXEC_PBML_RECON} query -i {input.idx} -q {input.query} -o {output} -t {threads}"
+    shell: "OMP_NUM_THREADS={threads} {EXEC_PBML_RECON} query -i {input.idx} -q {input.query} -o {output} -t {threads}"
     
 rule plot_and_report:
     input:

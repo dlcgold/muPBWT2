@@ -26,7 +26,6 @@ for tool in idx_tools:
     if os.path.exists(bench_file):
         df = pd.read_csv(bench_file, sep="\t")
         disk_size_mb = os.path.getsize(idx_file_map[tool]) / (1024 * 1024)
-        
         idx_data.append({
             "Tool": tool,
             "Time (s)": df["s"].values[0],
@@ -35,32 +34,17 @@ for tool in idx_tools:
         })
 
 idx_df = pd.DataFrame(idx_data)
-
 if hasattr(snakemake.output, 'csv_idx'):
     idx_df.to_csv(snakemake.output.csv_idx, index=False)
 
 fig, axes = plt.subplots(1, 3, figsize=(16, 5))
 sns.set_theme(style="whitegrid")
 
-sns.barplot(data=idx_df, x="Tool", y="Time (s)", hue="Tool", ax=axes[0], palette=nord_palette, legend=False)
-axes[0].set_title("Index Build Time")
-axes[0].set_ylabel("Seconds")
-axes[0].tick_params(axis='x', rotation=45)
-
-sns.barplot(data=idx_df, x="Tool", y="Memory (MB)", hue="Tool", ax=axes[1], palette=nord_palette, legend=False)
-axes[1].set_title("Index Build RAM (Max RSS)")
-axes[1].set_ylabel("Megabytes")
-axes[1].tick_params(axis='x', rotation=45)
-
-sns.barplot(data=idx_df, x="Tool", y="Disk Size (MB)", hue="Tool", ax=axes[2], palette=nord_palette, legend=False)
-axes[2].set_title("Index Disk Size")
-axes[2].set_ylabel("Megabytes")
-axes[2].tick_params(axis='x', rotation=45)
-
-if is_log:
-    axes[0].set_yscale("log")
-    axes[1].set_yscale("log")
-    axes[2].set_yscale("log")
+for i, (y_col, title) in enumerate(zip(["Time (s)", "Memory (MB)", "Disk Size (MB)"], ["Time", "RAM (Max RSS)", "Disk Size"])):
+    sns.barplot(data=idx_df, x="Tool", y=y_col, hue="Tool", ax=axes[i], palette=nord_palette, legend=False)
+    axes[i].set_title(f"Index Build {title}")
+    axes[i].tick_params(axis='x', rotation=45)
+    if is_log: axes[i].set_yscale("log")
 
 plt.tight_layout()
 plt.savefig(snakemake.output.plot_idx, dpi=300)
@@ -80,25 +64,17 @@ for tool in query_tools:
             })
 
 query_df = pd.DataFrame(query_data)
-
 if hasattr(snakemake.output, 'csv_query'):
     query_df.to_csv(snakemake.output.csv_query, index=False)
 
 fig, axes = plt.subplots(1, 2, figsize=(14, 6))
 
-sns.lineplot(data=query_df, x="Query Size", y="Time (s)", hue="Tool", marker="o", linewidth=2.5, ax=axes[0], palette=nord_palette)
-axes[0].set_title(f"Query Time vs Number of Queries ({threads} Threads)")
-axes[0].set_ylabel("Seconds")
-axes[0].set_xlabel("Number of Queries")
-
-sns.lineplot(data=query_df, x="Query Size", y="Memory (MB)", hue="Tool", marker="o", linewidth=2.5, ax=axes[1], legend=False, palette=nord_palette)
-axes[1].set_title(f"Query RAM vs Number of Queries ({threads} Threads)")
-axes[1].set_ylabel("Max RSS (MB)")
-axes[1].set_xlabel("Number of Queries")
-
-if is_log:
-    axes[0].set_yscale("log")
-    axes[1].set_yscale("log")
+for i, (y_col, title) in enumerate(zip(["Time (s)", "Memory (MB)"], ["Time", "RAM"])):
+    sns.lineplot(data=query_df, x="Query Size", y=y_col, hue="Tool", marker="o", linewidth=2.5, ax=axes[i], palette=nord_palette, legend=(i==0))
+    axes[i].set_title(f"Query {title} ({threads} Threads)")
+    axes[i].set_xlabel("Number of Queries")
+    axes[i].set_xticks(sizes)
+    if is_log: axes[i].set_yscale("log")
 
 handles, labels = axes[0].get_legend_handles_labels()
 axes[0].get_legend().remove()
