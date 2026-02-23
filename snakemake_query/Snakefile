@@ -1,13 +1,20 @@
 import os
 
-RES_DIR = config.get("res_dir", "resources")
-OUT_DIR = config.get("out_dir", "results")
+#RES_DIR = config.get("res_dir", "resources")
+#OUT_DIR = config.get("out_dir", "results")
 
-REF_PANEL = config.get("ref_panel", "panel.bcf")
-QUERY_PANEL = config.get("query_panel", "query.bcf")
-QUERY_SIZES = config.get("query_sizes", [10, 50, 100])
-THREADS = config.get("threads", 6)
+#REF_PANEL = config.get("ref_panel", "panel.bcf")
+#QUERY_PANEL = config.get("query_panel", "query.bcf")
+##QUERY_SIZES = config.get("query_sizes", [10, 50, 100])
+#THREADS = config.get("threads", 6)
 
+RES_DIR = config.get("res_dir", "/data/mupbwt_query_bench/resources_150k")
+OUT_DIR = config.get("out_dir", "/data/mupbwt_query_bench/results_150k")
+
+REF_PANEL = config.get("ref_panel", "/data/mupbwt_query_bench/22p_150.bcf")
+QUERY_PANEL = config.get("query_panel", "/data/mupbwt_query_bench/22q_50.bcf")
+QUERY_SIZES = config.get("query_sizes", [100,500,1000,5000,10000,50000,100000])
+THREADS = config.get("threads", 16)
 EXEC_MUPBWT_OLD = "./software/MuPBWT/build/mupbwt"
 EXEC_MUPBWT_C   = "../bin/mupbwt"
 EXEC_PBML       = "./software/PBML/build/pbml"
@@ -25,17 +32,30 @@ rule all:
         f"{OUT_DIR}/index_benchmark_log.png",
         f"{OUT_DIR}/query_benchmark_log.png"
 
+#rule extract_queries:
+#    input: QUERY_PANEL
+#    output: f"{RES_DIR}/data/queries_{{n}}.bcf"
+#    conda: "bench_env.yaml"
+#    shell:
+#        """
+#       n_samples=$$(( {wildcards.n} / 2 ))
+#        bcftools query -l {input} | head -n $$n_samples > {RES_DIR}/data/samples_{wildcards.n}.txt
+#        bcftools view -S {RES_DIR}/data/samples_{wildcards.n}.txt {input} -Ob -o {output}
+#        """
 rule extract_queries:
     input: QUERY_PANEL
     output: f"{RES_DIR}/data/queries_{{n}}.bcf"
+    params:
+        n_samples = lambda wildcards: int(wildcards.n) // 2
     conda: "bench_env.yaml"
     shell:
         """
-        n_samples=$(( {wildcards.n} / 2 ))
-        bcftools query -l {input} | head -n $n_samples > {RES_DIR}/data/samples_{wildcards.n}.txt
+        mkdir -p {RES_DIR}/data
+        set +o pipefail
+        bcftools query -l {input} | head -n {params.n_samples} > {RES_DIR}/data/samples_{wildcards.n}.txt
+        set -o pipefail
         bcftools view -S {RES_DIR}/data/samples_{wildcards.n}.txt {input} -Ob -o {output}
         """
-
 rule index_mupbwt_old:
     input: panel=REF_PANEL
     output: idx=f"{RES_DIR}/indexes/ref.old.ser"
