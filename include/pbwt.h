@@ -25,6 +25,7 @@ typedef struct {
 } smem_group;
 
 typedef kvec_t(smem_group) group_vec;
+typedef kvec_t(uint64_t) mask_arena;
 
 typedef struct {
   uint32_t n_haps;
