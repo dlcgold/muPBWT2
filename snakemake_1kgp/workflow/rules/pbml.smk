@@ -1,49 +1,91 @@
-rule runPbml:
+rule makepbml:
     input:
         panel = os.path.join(input_folder, "{chr}", "panel_{chr}.bcf"),
+    output:
+        ser = os.path.join(output_folder, "pbml", "{chr}", "{chr}.ser"),
+    log:
+        log = os.path.join(output_folder, "pbml", "{chr}", "make.log"),
+        time = os.path.join(output_folder, "pbml", "{chr}", "make.time"),
+    conda: "../envs/mupbwt.yml"
+    shell:
+        """
+        /usr/bin/time --verbose -o {log.time} {pbml} index -p {input.panel} -i {output.ser} &> {log.log}
+        """
+
+rule runPbml:
+    input:
+        panel = os.path.join(output_folder, "pbml", "{chr}", "{chr}.ser"),
         query = os.path.join(input_folder, "{chr}", "query_{chr}.bcf"), 
     output:
         out = os.path.join(output_folder, "pbml", "{chr}", "{chr}.txt"),
     log:
         log = os.path.join(output_folder, "pbml", "{chr}", "full.log"),
+        time = os.path.join(output_folder, "pbml", "{chr}", "exe.time"),
     conda: "../envs/mupbwt.yml"
     shell:
         """
-        OMP_NUM_THREADS=1 /usr/bin/time --verbose {pbml} {input.panel} {input.query} 1 {output.out} 2> {log.log}
+        /usr/bin/time --verbose -o {log.time} {pbml} query -i {input.panel} -q {input.query} -o {output.out} -t 1 &> {log.log}
         """
-rule extractPbml:
-    input:
-        os.path.join(output_folder, "pbml", "{chr}", "full.log"),
-    output:
-        bcsv = os.path.join(output_folder, "pbml", "{chr}", "make.time.csv"),
-        qcsv = os.path.join(output_folder, "pbml", "{chr}", "exe.time.csv"), 
-    shell:
-        """
-        python workflow/scripts/parse_pbml.py 4908 0 {wildcards.chr} {n_queries} pbml {output.bcsv} {output.qcsv} < {input}
-        """
-
 
 rule runPbmlM:
     input:
-        panel = os.path.join(input_folder, "{chr}", "panel_{chr}.bcf"),
+        panel = os.path.join(output_folder, "pbml", "{chr}", "{chr}.ser"),
         query = os.path.join(input_folder, "{chr}", "query_{chr}.bcf"), 
     output:
         out = os.path.join(output_folder, "pbml_{t}", "{chr}", "{chr}.txt"),
     log:
         log = os.path.join(output_folder, "pbml_{t}", "{chr}", "full.log"),
+        time = os.path.join(output_folder, "pbml_{t}", "{chr}", "exe.time"),
+    conda: "../envs/mupbwt.yml"
+    resources:
+        load=25
+    shell:
+        """
+        /usr/bin/time --verbose -o {log.time} {pbml} query -i {input.panel} -q {input.query} -o {output.out} -t {t} &> {log.log}
+        """
+
+rule makepbml2:
+    input:
+        panel = os.path.join(input_folder, "{chr}", "panel_{chr}.bcf"),
+    output:
+        ser = os.path.join(output_folder, "pbmlRecon", "{chr}", "{chr}.ser"),
+    log:
+        log = os.path.join(output_folder, "pbmlRecon", "{chr}", "make.log"),
+        time = os.path.join(output_folder, "pbmlRecon", "{chr}", "make.time"),
     conda: "../envs/mupbwt.yml"
     shell:
         """
-        OMP_NUM_THREADS={t} /usr/bin/time --verbose {pbml} {input.panel} {input.query} 1 {output.out} 2> {log.log}
+        /usr/bin/time --verbose -o {log.time} {pbml}Recon index -p {input.panel} -i {output.ser} &> {log.log}
         """
-
-rule extractPbmlT:
+          
+rule runPbml2:
     input:
-        os.path.join(output_folder, "pbml_{t}", "{chr}", "full.log"),
+        panel = os.path.join(output_folder, "pbmlRecon", "{chr}", "{chr}.ser"),
+        query = os.path.join(input_folder, "{chr}", "query_{chr}.bcf"), 
     output:
-        bcsv = os.path.join(output_folder, "pbml_{t}", "{chr}", "make.time.csv"),
-        qcsv = os.path.join(output_folder, "pbml_{t}", "{chr}", "exe.time.csv"), 
+        out = os.path.join(output_folder, "pbmlRecon", "{chr}", "{chr}.txt"),
+    log:
+        log = os.path.join(output_folder, "pbmlRecon", "{chr}", "full.log"),
+        time = os.path.join(output_folder, "pbmlRecon", "{chr}", "exe.time"),
+    conda: "../envs/mupbwt.yml"
     shell:
         """
-        python workflow/scripts/parse_pbml.py 4908 0 {wildcards.chr} {n_queries} pbml_{wildcards.t} {output.bcsv} {output.qcsv} < {input}
+        /usr/bin/time --verbose -o {log.time} {pbml}Recon query -i {input.panel} -q {input.query} -o {output.out} -t 1 &> {log.log}
+        """
+
+rule runPbmlM2:
+    input:
+        panel = os.path.join(output_folder, "pbmlRecon", "{chr}", "{chr}.ser"),
+        query = os.path.join(input_folder, "{chr}", "query_{chr}.bcf"), 
+    output:
+        out = os.path.join(output_folder, "pbmlRecon_{t}", "{chr}", "{chr}.txt"),
+    log:
+        log = os.path.join(output_folder, "pbmlRecon_{t}", "{chr}", "full.log"),
+        time = os.path.join(output_folder, "pbmlRecon_{t}", "{chr}", "exe.time"),
+    conda: "../envs/mupbwt.yml"
+    resources:
+        load=25
+    shell:
+        """
+        /usr/bin/time --verbose -o {log.time} {pbml}Recon query -i {input.panel} -q {input.query} -o {output.out} -t {t} &> {log.log}
         """

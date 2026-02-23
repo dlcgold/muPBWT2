@@ -1,0 +1,154 @@
+import os
+
+RES_DIR = config.get("res_dir", "resources")
+OUT_DIR = config.get("out_dir", "results")
+
+REF_PANEL = config.get("ref_panel", "panel.bcf")
+QUERY_PANEL = config.get("query_panel", "query.bcf")
+QUERY_SIZES = config.get("query_sizes", [10, 50, 100])
+THREADS = config.get("threads", 6)
+
+EXEC_MUPBWT_OLD = "./software/MuPBWT/build/mupbwt"
+EXEC_MUPBWT_C   = "../bin/mupbwt"
+EXEC_PBML       = "./software/PBML/build/pbml"
+EXEC_PBML_RECON = "./software/PBML/build/pbmlRecon"
+
+QUERY_TOOLS = ["mupbwt_old", "mupbwt_c_std", "mupbwt_c_batch", "mupbwt_c_light", "pbml", "pbmlRecon"]
+INDEX_TOOLS = ["mupbwt_old", "mupbwt_c", "pbml", "pbmlRecon"]
+
+rule all:
+    input:
+        f"{OUT_DIR}/index_metrics.csv",
+        f"{OUT_DIR}/query_metrics.csv",
+        f"{OUT_DIR}/index_benchmark.png",
+        f"{OUT_DIR}/query_benchmark.png",
+        f"{OUT_DIR}/index_benchmark_log.png",
+        f"{OUT_DIR}/query_benchmark_log.png"
+
+rule extract_queries:
+    input: QUERY_PANEL
+    output: f"{RES_DIR}/data/queries_{{n}}.bcf"
+    conda: "bench_env.yaml"
+    shell:
+        """
+        bcftools query -l {input} | head -n {wildcards.n} > {RES_DIR}/data/samples_{wildcards.n}.txt
+        bcftools view -S {RES_DIR}/data/samples_{wildcards.n}.txt {input} -Ob -o {output}
+        """
+
+rule index_mupbwt_old:
+    input: panel=REF_PANEL
+    output: idx=f"{RES_DIR}/indexes/ref.old.ser"
+    benchmark: f"{RES_DIR}/benchmarks/index_mupbwt_old.tsv"
+    shell: "{EXEC_MUPBWT_OLD} -i {input.panel} -s {output.idx}"
+
+rule index_mupbwt_c:
+    input: panel=REF_PANEL
+    output: idx=f"{RES_DIR}/indexes/ref.new.ser"
+    benchmark: f"{RES_DIR}/benchmarks/index_mupbwt_c.tsv"
+    shell: "{EXEC_MUPBWT_C} index -i {input.panel} -o {output.idx}"
+
+rule index_pbml:
+    input: panel=REF_PANEL
+    output: idx=f"{RES_DIR}/indexes/ref.pbml.ser"
+    benchmark: f"{RES_DIR}/benchmarks/index_pbml.tsv"
+    shell: "{EXEC_PBML} index -p {input.panel} -i {output.idx}"
+
+rule index_pbmlRecon:
+    input: panel=REF_PANEL
+    output: idx=f"{RES_DIR}/indexes/ref.pbmlRecon.ser"
+    benchmark: f"{RES_DIR}/benchmarks/index_pbmlRecon.tsv"
+    shell: "{EXEC_PBML_RECON} index -p {input.panel} -i {output.idx}"
+
+rule query_mupbwt_old:
+    input:
+        idx=f"{RES_DIR}/indexes/ref.old.ser",
+        query=f"{RES_DIR}/data/queries_{{n}}.bcf"
+    output: f"{RES_DIR}/outputs/res_mupbwt_old_{{n}}.txt"
+    benchmark: f"{RES_DIR}/benchmarks/query_mupbwt_old_{{n}}.tsv"
+    threads: THREADS
+    shell: "OMP_NUM_THREADS={threads} {EXEC_MUPBWT_OLD} -l {input.idx} -q {input.query} -o {output}"
+
+rule query_mupbwt_c_std:
+    input:
+        idx=f"{RES_DIR}/indexes/ref.new.ser",
+        query=f"{RES_DIR}/data/queries_{{n}}.bcf"
+    output: f"{RES_DIR}/outputs/res_mupbwt_c_std_{{n}}.txt"
+    benchmark: f"{RES_DIR}/benchmarks/query_mupbwt_c_std_{{n}}.tsv"
+    threads: THREADS
+    shell: "OMP_NUM_THREADS={threads} {EXEC_MUPBWT_C} query -i {input.idx} -q {input.query} -t {threads} > {output}"
+
+rule query_mupbwt_c_batch:
+    input:
+        idx=f"{RES_DIR}/indexes/ref.new.ser",
+        query=f"{RES_DIR}/data/queries_{{n}}.bcf"
+    output: f"{RES_DIR}/outputs/res_mupbwt_c_batch_{{n}}.txt"
+    benchmark: f"{RES_DIR}/benchmarks/query_mupbwt_c_batch_{{n}}.tsv"
+    threads: THREADS
+    shell: "OMP_NUM_THREADS={threads} {EXEC_MUPBWT_C} query -i {input.idx} -q {input.query} -t {threads} -b > {output}"
+
+rule query_mupbwt_c_light:
+    input:
+        idx=f"{RES_DIR}/indexes/ref.new.ser",
+        query=f"{RES_DIR}/data/queries_{{n}}.bcf"
+    output: f"{RES_DIR}/outputs/res_mupbwt_c_light_{{n}}.txt"
+    benchmark: f"{RES_DIR}/benchmarks/query_mupbwt_c_light_{{n}}.tsv"
+    threads: THREADS
+    shell: "OMP_NUM_THREADS={threads} {EXEC_MUPBWT_C} query -i {input.idx} -q {input.query} -t {threads} -l > {output}"
+
+rule query_pbml:
+    input:
+        panel=REF_PANEL,
+        idx=f"{RES_DIR}/indexes/ref.pbml.ser",
+        query=f"{RES_DIR}/data/queries_{{n}}.bcf"
+    output: f"{RES_DIR}/outputs/res_pbml_{{n}}.txt"
+    benchmark: f"{RES_DIR}/benchmarks/query_pbml_{{n}}.tsv"
+    threads: THREADS
+    shell: "OMP_NUM_THREADS={threads} {EXEC_PBML} query -i {input.idx} -q {input.query} -o {output} -t {threads}"
+
+rule query_pbmlRecon:
+    input:
+        panel=REF_PANEL,
+        idx=f"{RES_DIR}/indexes/ref.pbmlRecon.ser",
+        query=f"{RES_DIR}/data/queries_{{n}}.bcf"
+    output: f"{RES_DIR}/outputs/res_pbmlRecon_{{n}}.txt"
+    benchmark: f"{RES_DIR}/benchmarks/query_pbmlRecon_{{n}}.tsv"
+    threads: THREADS
+    shell: "OMP_NUM_THREADS={threads} {EXEC_PBML_RECON} query -i {input.idx} -q {input.query} -o {output} -t {threads}"
+
+rule plot_and_report:
+    input:
+        idx_bench = expand(f"{RES_DIR}/benchmarks/index_{{tool}}.tsv", tool=INDEX_TOOLS),
+        query_bench = expand(f"{RES_DIR}/benchmarks/query_{{tool}}_{{n}}.tsv", tool=QUERY_TOOLS, n=QUERY_SIZES),
+        idx_files = expand(f"{RES_DIR}/indexes/ref.{{ext}}", ext=["old.ser", "new.ser", "pbml.ser", "pbmlRecon.ser"])
+    output:
+        csv_idx = f"{OUT_DIR}/index_metrics.csv",
+        csv_query = f"{OUT_DIR}/query_metrics.csv",
+        plot_idx = f"{OUT_DIR}/index_benchmark.png",
+        plot_query = f"{OUT_DIR}/query_benchmark.png"
+    params:
+        idx_tools = INDEX_TOOLS,
+        query_tools = QUERY_TOOLS,
+        sizes = QUERY_SIZES,
+        res_dir = RES_DIR,
+        log_scale = False
+    conda: "bench_env.yaml"
+    script:
+        "plot_benchmarks.py"
+
+rule plot_and_report_log:
+    input:
+        idx_bench = expand(f"{RES_DIR}/benchmarks/index_{{tool}}.tsv", tool=INDEX_TOOLS),
+        query_bench = expand(f"{RES_DIR}/benchmarks/query_{{tool}}_{{n}}.tsv", tool=QUERY_TOOLS, n=QUERY_SIZES),
+        idx_files = expand(f"{RES_DIR}/indexes/ref.{{ext}}", ext=["old.ser", "new.ser", "pbml.ser", "pbmlRecon.ser"])
+    output:
+        plot_idx = f"{OUT_DIR}/index_benchmark_log.png",
+        plot_query = f"{OUT_DIR}/query_benchmark_log.png"
+    params:
+        idx_tools = INDEX_TOOLS,
+        query_tools = QUERY_TOOLS,
+        sizes = QUERY_SIZES,
+        res_dir = RES_DIR,
+        log_scale = True
+    conda: "bench_env.yaml"
+    script:
+        "plot_benchmarks.py"

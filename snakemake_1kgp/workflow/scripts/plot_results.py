@@ -9,9 +9,11 @@ def create_plots(make_csv_path, exe_csv_path, make_out, exe_out, t):
         "mupbwt": "mupbwt",
         "mupbwtc": "mupbwt2",
         "pbml": "PBML",
+        "pbmlRecon": "PBMLRecon",
         f"mupbwt_{t}": f"mupbwt with {t} threads",
         f"mupbwtc_{t}": f"mupbwt2 with {t} threads",
         f"pbml_{t}": f"PBML with {t} threads",
+        f"pbmlRecon_{t}": f"PBMLRecon with {t} threads",
     }
 
     def load_and_prepare(path):
@@ -39,6 +41,7 @@ def create_plots(make_csv_path, exe_csv_path, make_out, exe_out, t):
         ax1.set_ylabel("Wall clock (seconds)")
         ax1.legend(loc="best")
         ax1.grid(True, linestyle="--", alpha=0.6)
+        #ax1.semilogy()
 
         ax2.set_ylabel("Max mem (MB)")
         ax2.set_xlabel("chr")
@@ -48,7 +51,7 @@ def create_plots(make_csv_path, exe_csv_path, make_out, exe_out, t):
         ax2.set_xticks(all_panels)
         ax2.set_xticklabels(all_panels)
         ax2.set_xlim(max(all_panels) + 0.5, min(all_panels) - 0.5)
-
+        #ax2.semilogy()
         plt.tight_layout(rect=[0, 0.03, 1, 0.95])
         plt.savefig(filename, dpi=500)
         print(f"Successfully saved {filename}")

@@ -28,6 +28,15 @@ typedef kvec_t(smem_group) group_vec;
 typedef kvec_t(uint64_t) mask_arena;
 
 typedef struct {
+  uint32_t p_p;
+  uint32_t p_l;
+  uint32_t c_i;
+  uint32_t c_r;
+  uint32_t c_p;
+  uint8_t c_s;
+} q_state;
+
+typedef struct {
   uint32_t n_haps;
   uint32_t n_sites;
   column_vec cols;
@@ -115,6 +124,8 @@ match_vec compute_smem(const pbwt *pbwt, const uint8_t *q, uint32_t q_n);
 //                     uint32_t c_r, uint32_t c_s, uint32_t c);
 int_vec get_haps_ms(const pbwt *pbwt, uint32_t p, uint32_t l, uint32_t c);
 void pbwt_query(const pbwt *pbwt, const char *filename, int threads);
+void pbwt_query_multiplex(const char *pbwt_filename, const char *filename,
+                          int threads);
 void free_pbwt(pbwt *p);
 int pbwt_serialize(FILE *fp, const pbwt *p);
 int pbwt_deserialize(FILE *fp, pbwt *p);
