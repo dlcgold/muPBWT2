@@ -620,7 +620,6 @@ void pbwt_query(const pbwt *pbwt, const char *filename, int threads) {
     q_p[i] = malloc(pbwt->n_sites * sizeof(uint8_t));
     kv_init(matches[i]);
   }
-  fprintf(stderr, "Allocated arrays for queries\n");
   bool check = true;
   int32_t *gt_arr = NULL;
   int32_t ngt_arr = 0;
@@ -922,20 +921,33 @@ void pbwt_query_batch(const char *pbwt_filename, const char *filename,
   pbwt p;
   memset(&p, 0, sizeof(pbwt));
 
-  gzFile fpp = gzopen(pbwt_filename, "rb");
-  if (!fpp)
-    goto error;
+  /* gzFile fpp = gzopen(pbwt_filename, "rb"); */
+  /* if (!fpp) */
+  /*   goto error; */
+  /**/
+  /* if (gzread(fpp, &p.n_haps, sizeof(uint32_t)) != sizeof(uint32_t)) */
+  /*   goto error; */
+  /* if (gzread(fpp, &p.n_sites, sizeof(uint32_t)) != sizeof(uint32_t)) */
+  /*   goto error; */
+  /* if (phi_deserialize_gz(&p.phi, fpp) != 0) */
+  /*   goto error; */
+  /**/
+  /* pbwt_col c_col; */
+  /* if (pbwt_col_deserialize_gz(fpp, &c_col) != 0) */
+  /*   goto error; */
+  FILE *fpb = fopen(pbwt_filename, "rb");
 
-  if (gzread(fpp, &p.n_haps, sizeof(uint32_t)) != sizeof(uint32_t))
-    goto error;
-  if (gzread(fpp, &p.n_sites, sizeof(uint32_t)) != sizeof(uint32_t))
-    goto error;
-  if (phi_deserialize_gz(&p.phi, fpp) != 0)
-    goto error;
+  fread(&p.n_haps, sizeof(uint32_t), 1, fpb);
+  fread(&p.n_sites, sizeof(uint32_t), 1, fpb);
+  phi_deserialize(&p.phi, fpb);
 
   pbwt_col c_col;
-  if (pbwt_col_deserialize_gz(fpp, &c_col) != 0)
-    goto error;
+  pbwt_col_deserialize(fpb, &c_col);
+
+  /* for (size_t i = 0; i < p->cols.n; i++) { */
+  /*   // printf("column %zu\n", i); */
+  /*   pbwt_col_deserialize(fp, &p->cols.a[i]); */
+  /* } */
 
   htsFile *fp = hts_open(filename, "rb");
   bcf_hdr_t *hdr = bcf_hdr_read(fp);
@@ -1001,10 +1013,11 @@ void pbwt_query_batch(const char *pbwt_filename, const char *filename,
 
     pbwt_col next_col;
     bool has_next = (i < p.n_sites - 1);
-    if (has_next) {
-      if (pbwt_col_deserialize_gz(fpp, &next_col) != 0)
-        goto error;
-    }
+    pbwt_col_deserialize(fpb, &next_col);
+    /* if (has_next) { */
+    /*   if (pbwt_col_deserialize_gz(fpp, &next_col) != 0) */
+    /*     goto error; */
+    /* } */
 
     for (int t = 0; t < max_threads; t++)
       thread_next_groups[t].n = 0;
@@ -1064,7 +1077,7 @@ void pbwt_query_batch(const char *pbwt_filename, const char *filename,
           n_gs.p_p = cur_p;
           n_gs.p_l = cur_l;
           n_gs.q_mask = heap_m;
-          kv_push(smem_group, thread_next_groups[tid], n_gs); // PUSH CIECO
+          kv_push(smem_group, thread_next_groups[tid], n_gs);
         }
 
         if (has_mm) {
@@ -1129,7 +1142,7 @@ void pbwt_query_batch(const char *pbwt_filename, const char *filename,
           n_gs.p_p = cur_p;
           n_gs.p_l = cur_l;
           n_gs.q_mask = heap_mm;
-          kv_push(smem_group, thread_next_groups[tid], n_gs); // PUSH CIECO
+          kv_push(smem_group, thread_next_groups[tid], n_gs);
         }
         free(gs->q_mask);
       }
@@ -1147,8 +1160,11 @@ void pbwt_query_batch(const char *pbwt_filename, const char *filename,
 
     group_vec next_groups;
     kv_init(next_groups);
-    uint32_t group_limit = (n / 2 < 500) ? n / 2 : 500;
-    bool should_merge = (i % 64 == 0) || (flat_groups.n > group_limit);
+    /* uint32_t group_limit = (n / 2 < 500) ? n / 2 : 500; */
+    /* bool should_merge = (i % 10000 == 0) || (flat_groups.n > group_limit); */
+    // uint32_t group_limit = (n / 2 < 500) ? n / 2 : 500;
+    bool should_merge = (i % 10000 == 0);
+
     if (flat_groups.n > 0) {
       if (should_merge) {
         qsort(flat_groups.a, flat_groups.n, sizeof(smem_group), compare_groups);
@@ -1211,14 +1227,14 @@ void pbwt_query_batch(const char *pbwt_filename, const char *filename,
   p.cols.n = 0;
   p.cols.a = NULL;
   phi_free(&p.phi);
-
-  gzclose(fpp);
+  fclose(fpb);
+  /* gzclose(fpp); */
   return;
 
-error:
-  if (fpp)
-    gzclose(fpp);
-  exit(-1);
+  /* error: */
+  /*   if (fpp) */
+  /*     gzclose(fpp); */
+  /*   exit(-1); */
 }
 /* void pbwt_query_batch(const char *pbwt_filename, const char *filename, */
 /*                       int threads) { */

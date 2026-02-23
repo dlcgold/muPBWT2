@@ -12,6 +12,7 @@ struct arguments {
   char *output_file;
   char *query_file;
   int threads;
+  int batch_mode;
 };
 
 static struct argp index_argp;
@@ -70,7 +71,7 @@ static struct argp_option query_options[] = {
     {"input", 'i', "FILE", 0, "Input SER file", 0},
     {"query", 'q', "FILE", 0, "Query BCF file", 0},
     {"threads", 't', "N", 0, "Number of threads", 0},
-
+    {"batch", 'b', NULL, 0, "Query batch mode", 0},
     {0}};
 
 static error_t query_parser(int key, char *arg, struct argp_state *state) {
@@ -92,6 +93,9 @@ static error_t query_parser(int key, char *arg, struct argp_state *state) {
       fprintf(stderr, "Max number of threads = %d, threads setted to %d\n",
               omp_get_max_threads(), args->threads);
     }
+    break;
+  case 'b':
+    args->batch_mode = 1;
     break;
   case ARGP_KEY_END:
     if (!args->input_file || !args->query_file) {

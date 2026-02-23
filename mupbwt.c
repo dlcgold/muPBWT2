@@ -5,6 +5,7 @@
 #include "phi.h"
 #include "utils.h"
 #include <arg.h>
+#include <argp.h>
 #include <stdio.h>
 #include <time.h>
 
@@ -39,71 +40,63 @@ int main(int argc, char **argv) {
 
     // print_pbwt(&pbwt);
     clock_t START = clock();
-    /* FILE *out = fopen(args.output_file, "wb"); */
-    /* if (!out) { */
-    /*   perror("fopen"); */
-    /*   return 1; */
-    /* } */
-    /* if (pbwt_serialize(out, &pbwt) != 0) { */
-    /*   fprintf(stderr, "Serialization error\n"); */
-    /*   fclose(out); */
-    /*   return 1; */
-    /* } */
-    if (pbwt_serialize_gz(args.output_file, &pbwt) != 0) {
-      fprintf(stderr, "Gzip Serialization error\n");
+    FILE *out = fopen(args.output_file, "wb");
+    if (!out) {
+      perror("fopen");
       return 1;
     }
+    if (pbwt_serialize(out, &pbwt) != 0) {
+      fprintf(stderr, "Serialization error\n");
+      fclose(out);
+      return 1;
+    }
+    /* if (pbwt_serialize_gz(args.output_file, &pbwt) != 0) { */
+    /*   fprintf(stderr, "Gzip Serialization error\n"); */
+    /*   return 1; */
+    /* } */
     /* fclose(out); */
     fprintf(stderr, "mupbwt disk dump in %fs\n",
             (float)(clock() - START) / CLOCKS_PER_SEC);
-    /* for (size_t i = 0; i < pbwt.n_sites; i++) { */
-    /*   print_pa(&pbwt, i); */
-    /* } */
-    /* for (size_t i = 0; i < pbwt.n_sites; i++) { */
-    /*   print_da(&pbwt, i); */
-    /* } */
-    /* print_pbwt(&pbwt); */
     free_pbwt(&pbwt);
-    /* START = clock(); */
-    /* FILE *in = fopen(args.output_file, "rb"); */
-    /* pbwt_deserialize(in, &pbwt); */
-    /* fclose(in); */
-    /**/
-    /* fprintf(stderr, "P-Move load from disk in %fs\n", */
-    /*         (float)(clock() - START) / CLOCKS_PER_SEC); */
-    /* print_pbwt(&pbwt); */
-    /* print_pa(&pbwt, 1); */
-    /**/
-    /* free_pbwt(&pbwt); */
-
   } else if (strcmp(cmd, "query") == 0) {
-    argp_parse(&query_argp, argc - 1, argv + 1, 0, 0, &args);
+    argp_parse(&query_argp, argc - 1, argv + 1, ARGP_IN_ORDER, 0, &args);
     if (args.threads <= 0) {
       args.threads = 1;
       fprintf(stderr, "Threads not specified: using 1 thread\n");
     }
     fprintf(stderr, "mupbwt query with %d threads\n", args.threads);
     clock_t START = clock();
-    /* pbwt pbwt; */
-    /* FILE *in = fopen(args.input_file, "rb"); */
-    /* pbwt_deserialize(in, &pbwt); */
-    /* fclose(in); */
-    /* if (pbwt_deserialize_gz(args.input_file, &pbwt) != 0) { */
-    /*   fprintf(stderr, "load error %s\n", args.input_file); */
-    /*   return 1; */
-    /* } */
-    /* fprintf(stderr, "mupbwt load from disk in %fs\n", */
-    /*         (float)(clock() - START) / CLOCKS_PER_SEC); */
-    struct timespec STARTM, ENDM;
-    clock_gettime(CLOCK_MONOTONIC, &STARTM);
-    /* pbwt_query(&pbwt, args.query_file, args.threads); */
-    pbwt_query_batch(args.input_file, args.query_file, args.threads);
-    clock_gettime(CLOCK_MONOTONIC, &ENDM);
-    double wall_time =
-        ENDM.tv_sec - STARTM.tv_sec + (ENDM.tv_nsec - STARTM.tv_nsec) / 1e9;
+    if (!args.batch_mode) {
+      pbwt pbwt;
+      FILE *in = fopen(args.input_file, "rb");
+      pbwt_deserialize(in, &pbwt);
+      fclose(in);
+      /* if (pbwt_deserialize_gz(args.input_file, &pbwt) != 0) { */
+      /*   fprintf(stderr, "load error %s\n", args.input_file); */
+      /*   return 1; */
+      /* } */
+      fprintf(stderr, "mupbwt load from disk in %fs\n",
+              (float)(clock() - START) / CLOCKS_PER_SEC);
+      struct timespec STARTM, ENDM;
+      clock_gettime(CLOCK_MONOTONIC, &STARTM);
+      pbwt_query(&pbwt, args.query_file, args.threads);
+      clock_gettime(CLOCK_MONOTONIC, &ENDM);
+      double wall_time =
+          ENDM.tv_sec - STARTM.tv_sec + (ENDM.tv_nsec - STARTM.tv_nsec) / 1e9;
+      fprintf(stderr, "Smems computed in %fs\n", wall_time);
+      free_pbwt(&pbwt);
+    } else {
+      fprintf(stderr, "Run in batch mode\n");
+      struct timespec STARTM, ENDM;
+      clock_gettime(CLOCK_MONOTONIC, &STARTM);
+      /* pbwt_query(&pbwt, args.query_file, args.threads); */
+      pbwt_query_batch(args.input_file, args.query_file, args.threads);
+      clock_gettime(CLOCK_MONOTONIC, &ENDM);
+      double wall_time =
+          ENDM.tv_sec - STARTM.tv_sec + (ENDM.tv_nsec - STARTM.tv_nsec) / 1e9;
 
-    fprintf(stderr, "Smems computed in %fs\n", wall_time);
-
+      fprintf(stderr, "Smems computed in %fs\n", wall_time);
+    }
     /* free_pbwt(&pbwt); */
     // print_pbwt(&pbwt);
 
