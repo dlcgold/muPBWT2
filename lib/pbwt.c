@@ -754,12 +754,11 @@ void pbwt_query(const pbwt *pbwt, const char *filename, int threads) {
   }
 
   fprintf(stderr, "Loaded queries\n");
-#pragma omp parallel for default(none)                                         \
-    shared(pbwt, q_p, n, n_sites, stdout, stderr) schedule(dynamic) ordered
+#pragma omp parallel for default(none) shared(pbwt, q_p, n, n_sites, stdout)   \
+    schedule(dynamic) ordered
   for (size_t i = 0; i < n; i++) {
     match_vec local_match = compute_smem(pbwt, &q_p[i * n_sites], i);
 
-    fprintf(stderr, "%d\n", i);
 #pragma omp ordered
     {
       match_vec_print(&local_match);
