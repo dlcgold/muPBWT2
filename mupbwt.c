@@ -112,14 +112,15 @@ int main(int argc, char **argv) {
       fprintf(stderr, "mupbwt loaded from disk in %fs\n",
               (float)(clock() - START) / CLOCKS_PER_SEC);
 
-      clock_gettime(CLOCK_MONOTONIC, &STARTM);
+      /* clock_gettime(CLOCK_MONOTONIC, &STARTM); */
 
       pbwt_query(&pbwt, args.query_file, args.threads);
 
-      clock_gettime(CLOCK_MONOTONIC, &ENDM);
-      double wall_time =
-          ENDM.tv_sec - STARTM.tv_sec + (ENDM.tv_nsec - STARTM.tv_nsec) / 1e9;
-      fprintf(stderr, "Smems computed in %fs\n", wall_time);
+      /* clock_gettime(CLOCK_MONOTONIC, &ENDM); */
+      /* double wall_time = */
+      /*     ENDM.tv_sec - STARTM.tv_sec + (ENDM.tv_nsec - STARTM.tv_nsec) /
+       * 1e9; */
+      /* fprintf(stderr, "Smems computed in %fs\n", wall_time); */
 
       free_pbwt(&pbwt);
     }
