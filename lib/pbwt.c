@@ -681,7 +681,7 @@ void pbwt_query(const pbwt *pbwt, const char *filename, int threads) {
   free(q_p);
 }
 #endif
-#if 1
+#if 0
 void pbwt_query(const pbwt *pbwt, const char *filename, int threads) {
   omp_set_num_threads(threads);
   htsFile *fp = hts_open(filename, "rb");
@@ -707,7 +707,7 @@ void pbwt_query(const pbwt *pbwt, const char *filename, int threads) {
   size_t size = (size_t)n * n_sites * sizeof(uint8_t);
 
   if (posix_memalign((void **)&q_p, 64, size) != 0) {
-    fprintf(stderr, "Errore di allocazione memoria\n");
+    fprintf(stderr, "Allocation error\n");
     exit(-1);
   }
   /* match_vec *matches = (match_vec *)malloc(n * sizeof(match_vec)); */
@@ -781,6 +781,102 @@ void pbwt_query(const pbwt *pbwt, const char *filename, int threads) {
   /*     match_vec_free(&matches[i]); */
   /*   } */
   /*   free(matches); */
+}
+#endif
+#if 1
+void pbwt_query(const pbwt *pbwt, const char *filename, int threads) {
+  omp_set_num_threads(threads);
+  htsFile *fp = hts_open(filename, "rb");
+
+  if (fp == NULL) {
+    fprintf(stderr, "%s NOT FOUND\n", filename);
+    exit(-1);
+  }
+  clock_t START = clock();
+  struct timespec STARTM, ENDM;
+  clock_gettime(CLOCK_MONOTONIC, &STARTM);
+
+  bcf_hdr_t *hdr = bcf_hdr_read(fp);
+  bcf1_t *rec = bcf_init();
+
+  uint32_t n = bcf_hdr_nsamples(hdr) * 2;
+  fprintf(stderr, "Found %u queries\n", n);
+
+  uint32_t check_s = 0;
+  uint32_t n_sites = pbwt->n_sites;
+
+  uint8_t *q_p = NULL;
+  size_t mat_size = (size_t)n * n_sites * sizeof(uint8_t);
+
+  if (posix_memalign((void **)&q_p, 64, mat_size) != 0) {
+    fprintf(stderr, "Memory allocation error for q_p\n");
+    exit(-1);
+  }
+  memset(q_p, 0, mat_size);
+
+  int32_t *gt_arr = NULL;
+  int32_t ngt_arr = 0;
+
+  while (bcf_read(fp, hdr, rec) >= 0 && check_s < n_sites) {
+    bcf_unpack(rec, BCF_UN_FMT);
+
+    int nsmpl = bcf_hdr_nsamples(hdr);
+    int ngt = bcf_get_genotypes(hdr, rec, &gt_arr, &ngt_arr);
+    int max_ploidy = ngt / nsmpl;
+
+    for (int idx = 0; idx < nsmpl; idx++) {
+      int32_t *ptr = gt_arr + idx * max_ploidy;
+      for (int j = 0; j < max_ploidy; j++) {
+        if (ptr[j] == bcf_int32_vector_end)
+          break;
+        if (bcf_gt_is_missing(ptr[j]))
+          exit(-1);
+
+        if (bcf_gt_allele(ptr[j]) == 1) {
+          uint32_t q_idx = idx * 2 + j;
+          q_p[(size_t)q_idx * n_sites + check_s] = 1;
+        }
+      }
+    }
+    check_s++;
+  }
+
+  free(gt_arr);
+  bcf_destroy(rec);
+  bcf_hdr_destroy(hdr);
+  bcf_close(fp);
+
+  if (check_s != n_sites) {
+    fprintf(stderr, "ERROR: pbwt sites = %u and query sites = %u\n", n_sites,
+            check_s);
+    exit(-1);
+  }
+  clock_gettime(CLOCK_MONOTONIC, &ENDM);
+
+  double wall_time =
+      ENDM.tv_sec - STARTM.tv_sec + (ENDM.tv_nsec - STARTM.tv_nsec) / 1e9;
+  fprintf(stderr, "Queries loaded in %fs\n", wall_time);
+  clock_gettime(CLOCK_MONOTONIC, &STARTM);
+
+#pragma omp parallel for default(none) shared(pbwt, q_p, n, n_sites, stdout)   \
+    schedule(dynamic) ordered
+  for (size_t i = 0; i < n; i++) {
+    match_vec local_match = compute_smem(pbwt, &q_p[(size_t)i * n_sites], i);
+
+#pragma omp ordered
+    {
+      match_vec_print(&local_match);
+    }
+
+    match_vec_free(&local_match);
+  }
+  clock_gettime(CLOCK_MONOTONIC, &ENDM);
+
+  wall_time =
+      ENDM.tv_sec - STARTM.tv_sec + (ENDM.tv_nsec - STARTM.tv_nsec) / 1e9;
+  fprintf(stderr, "Smems computed in %fs\n", wall_time);
+
+  free(q_p);
 }
 #endif
 void free_pbwt(pbwt *p) {
