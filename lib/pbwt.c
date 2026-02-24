@@ -1684,7 +1684,7 @@ void pbwt_query_batch(const char *pbwt_filename, const char *filename,
 /*   phi_free(&p.phi); */
 /*   fclose(fpb); */
 /* } */
-
+#if 0
 void pbwt_query_multiplex(const char *pbwt_filename, const char *filename,
                           int threads) {
   omp_set_num_threads(threads);
@@ -1799,6 +1799,242 @@ void pbwt_query_multiplex(const char *pbwt_filename, const char *filename,
       bool has_next_next = (i < p.n_sites - 2);
 
       uint8_t *q_row = &q_matrix[i * n];
+
+#pragma omp single nowait
+      {
+        if (has_next_next)
+          pbwt_col_deserialize(fpb, next_next_col);
+      }
+
+#pragma omp for schedule(dynamic, 64)
+      for (size_t q = 0; q < n; q++) {
+        uint8_t q_s = q_row[q];
+        q_state s = states[q];
+        uint32_t cur_p, cur_l;
+
+        if (LIKELY(q_s == s.c_s)) {
+          cur_p = s.c_p;
+          cur_l = (i != 0 && s.p_p == cur_p) ? s.p_l + 1 : 1;
+        } else {
+          uint32_t t = c_arr_get(&c_col->t, s.c_r);
+          uint32_t p_n = c_col->p.n;
+
+          if (UNLIKELY(p_n == 1)) {
+            cur_p = p.n_haps;
+            cur_l = 0;
+            if (has_next) {
+              s.c_p = c_arr_get(&next_col->e_pa, next_col->e_pa.n - 1);
+              s.c_i = p.n_haps - 1;
+              s.c_r = next_col->e_pa.n - 1;
+              s.c_s = get_ns(next_col->zero, s.c_r);
+            }
+            goto check_match;
+          }
+
+          uint32_t d;
+          bool is_up = (s.c_r != 0 && ((s.c_i < t) || (s.c_r == p_n - 1)));
+          uint32_t p_i = s.c_i;
+
+          if (is_up) {
+            s.c_i = c_arr_get(&c_col->p, s.c_r) - 1;
+            s.c_p = c_arr_get(&c_col->e_pa, s.c_r - 1);
+            s.c_r--;
+            d = p_i - s.c_i;
+          } else {
+            s.c_i = c_arr_get(&c_col->p, s.c_r + 1);
+            s.c_p = c_arr_get(&c_col->b_pa, s.c_r + 1);
+            s.c_r++;
+            d = s.c_i - p_i;
+          }
+
+          if (s.p_p < p.n_haps) {
+            uint32_t m =
+                is_up ? get_l_u(&p, s.p_p, d, i) : get_l_d(&p, s.p_p, d, i);
+            cur_l = MIN(m, s.p_l) + 1;
+          } else {
+            cur_l = 1;
+          }
+          cur_p = s.c_p;
+        }
+
+        if (has_next) {
+          s.c_i = fl(c_col, s.c_i, s.c_r);
+          s.c_r = get_r(next_col, s.c_i);
+          s.c_s = get_ns(next_col->zero, s.c_r);
+        }
+
+      check_match:
+        if (i > 0 && s.p_p != cur_p && s.p_l > 0 && s.p_l >= cur_l) {
+          match m = {.l = s.p_l,
+                     .q_n = (uint32_t)q,
+                     .e = i - 1,
+                     .h = get_haps_ms(&p, s.p_p, s.p_l, i - 1)};
+          KV_PUSH_MATCH_VEC(matches[q], m);
+        }
+
+        if (i == p.n_sites - 1 && cur_l != 0) {
+          match m = {.l = cur_l,
+                     .q_n = (uint32_t)q,
+                     .e = i,
+                     .h = get_haps_ms(&p, cur_p, cur_l, i)};
+          KV_PUSH_MATCH_VEC(matches[q], m);
+        }
+
+        s.p_p = cur_p;
+        s.p_l = cur_l;
+        states[q] = s;
+      }
+
+#pragma omp barrier
+
+#pragma omp single
+      {
+        free_pbwt_col(c_col);
+
+        pbwt_col *temp = c_col;
+        c_col = next_col;
+        next_col = next_next_col;
+        next_next_col = temp;
+
+        i++;
+      }
+    }
+  }
+
+  if (c_col)
+    free_pbwt_col(c_col);
+  if (next_col && i <= p.n_sites)
+    free_pbwt_col(next_col);
+
+  free(states);
+  free(q_matrix);
+
+  for (size_t q = 0; q < n; q++) {
+    match_vec_print(&matches[q]);
+    match_vec_free(&matches[q]);
+  }
+  free(matches);
+
+  phi_free(&p.phi);
+  fclose(fpb);
+}
+#endif
+
+void pbwt_query_multiplex(const char *pbwt_filename, const char *filename,
+                          int threads) {
+  omp_set_num_threads(threads);
+  pbwt p;
+  memset(&p, 0, sizeof(pbwt));
+
+  FILE *fpb = fopen(pbwt_filename, "rb");
+  if (!fpb) {
+    fprintf(stderr, "Error loading PBWT file\n");
+    exit(-1);
+  }
+  setvbuf(fpb, NULL, _IOFBF, 1024 * 1024 * 4);
+
+  fread(&p.n_haps, sizeof(uint32_t), 1, fpb);
+  fread(&p.n_sites, sizeof(uint32_t), 1, fpb);
+  phi_deserialize(&p.phi, fpb);
+
+  htsFile *fp = hts_open(filename, "rb");
+  if (fp == NULL) {
+    fprintf(stderr, "%s NOT FOUND\n", filename);
+    exit(-1);
+  }
+  bcf_hdr_t *hdr = bcf_hdr_read(fp);
+  bcf1_t *rec = bcf_init();
+
+  uint32_t n = bcf_hdr_nsamples(hdr) * 2;
+  fprintf(stderr, "Found %u queries\n", n);
+
+  match_vec *matches = (match_vec *)malloc(n * sizeof(match_vec));
+  for (size_t q = 0; q < n; q++) {
+    kv_init(matches[q]);
+    kv_resize(match, matches[q], 256);
+  }
+
+  uint8_t *q_matrix = NULL;
+  size_t mat_size = (size_t)n * p.n_sites * sizeof(uint8_t);
+  if (posix_memalign((void **)&q_matrix, 64, mat_size) != 0) {
+    fprintf(stderr, "Memory allocation error for q_matrix\n");
+    exit(-1);
+  }
+  memset(q_matrix, 0, mat_size);
+
+  int32_t *gt_arr = NULL;
+  int32_t ngt_arr = 0;
+  uint32_t check_s = 0;
+
+  while (bcf_read(fp, hdr, rec) >= 0 && check_s < p.n_sites) {
+    bcf_unpack(rec, BCF_UN_FMT);
+    int nsmpl = bcf_hdr_nsamples(hdr);
+    int ngt = bcf_get_genotypes(hdr, rec, &gt_arr, &ngt_arr);
+    int max_ploidy = ngt / nsmpl;
+
+    for (int idx = 0; idx < nsmpl; idx++) {
+      int32_t *ptr = gt_arr + idx * max_ploidy;
+      for (int j = 0; j < max_ploidy; j++) {
+        if (ptr[j] == bcf_int32_vector_end)
+          break;
+        if (bcf_gt_is_missing(ptr[j]))
+          exit(-1);
+        if (bcf_gt_allele(ptr[j]) == 1) {
+          uint32_t q_idx = idx * 2 + j;
+          q_matrix[(size_t)check_s * n + q_idx] = 1;
+        }
+      }
+    }
+    check_s++;
+  }
+  free(gt_arr);
+  bcf_destroy(rec);
+  bcf_hdr_destroy(hdr);
+  bcf_close(fp);
+
+  if (check_s != p.n_sites) {
+    fprintf(stderr, "ERROR: PBWT sites = %u, VCF sites = %u\n", p.n_sites,
+            check_s);
+    exit(-1);
+  }
+
+  pbwt_col cols[3];
+  memset(cols, 0, sizeof(pbwt_col) * 3);
+  pbwt_col *c_col = &cols[0];
+  pbwt_col *next_col = &cols[1];
+  pbwt_col *next_next_col = &cols[2];
+
+  pbwt_col_deserialize(fpb, c_col);
+  if (p.n_sites > 1)
+    pbwt_col_deserialize(fpb, next_col);
+
+  q_state *states = (q_state *)malloc(n * sizeof(q_state));
+  uint32_t init_c_i = p.n_haps - 1;
+  uint32_t init_c_r = c_col->e_pa.n - 1;
+  uint32_t init_c_p = c_arr_get(&c_col->e_pa, init_c_r);
+  uint8_t init_c_s = get_ns(c_col->zero, init_c_r);
+
+  for (size_t q = 0; q < n; q++) {
+    states[q].p_p = 0;
+    states[q].p_l = 0;
+    states[q].c_i = init_c_i;
+    states[q].c_r = init_c_r;
+    states[q].c_p = init_c_p;
+    states[q].c_s = init_c_s;
+  }
+
+  uint32_t i = 0;
+
+#pragma omp parallel default(none)                                             \
+    shared(n, states, q_matrix, c_col, next_col, next_next_col, p, i, matches, \
+               fpb)
+  {
+    while (i < p.n_sites) {
+      bool has_next = (i < p.n_sites - 1);
+      bool has_next_next = (i < p.n_sites - 2);
+
+      // FIX CRITICO: casting a size_t per evitare overflow su dataset massivi!
+      uint8_t *q_row = &q_matrix[(size_t)i * n];
 
 #pragma omp single nowait
       {
