@@ -2033,7 +2033,6 @@ void pbwt_query_multiplex(const char *pbwt_filename, const char *filename,
       bool has_next = (i < p.n_sites - 1);
       bool has_next_next = (i < p.n_sites - 2);
 
-      // FIX CRITICO: casting a size_t per evitare overflow su dataset massivi!
       uint8_t *q_row = &q_matrix[(size_t)i * n];
 
 #pragma omp single nowait
