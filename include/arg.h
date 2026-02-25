@@ -21,7 +21,7 @@ static struct argp stats_argp;
 
 static struct argp_option index_options[] = {
     {"input", 'i', "FILE", 0, "Input BCF file", 0},
-    {"output", 'o', "FILE", 0, "Output SER file", 0},
+    {"output", 'o', "FILE", 0, "Output index file", 0},
     {"threads", 't', "N", 0, "Number of threads", 0},
     {0}};
 
@@ -68,7 +68,7 @@ static struct argp index_argp = {.options = index_options,
                                  .argp_domain = NULL};
 
 static struct argp_option query_options[] = {
-    {"input", 'i', "FILE", 0, "Input PBWT file"},
+    {"input", 'i', "FILE", 0, "Input index file"},
     {"query", 'q', "FILE", 0, "Query BCF file"},
     {"threads", 't', "INT", 0, "Number of OpenMP threads (default 1)"},
     {"mode", 'm', "INT", 0,
@@ -127,7 +127,7 @@ static struct argp query_argp = {.options = query_options,
                                  .argp_domain = NULL};
 
 static struct argp_option stats_options[] = {
-    {"input", 'i', "FILE", 0, "Input SER file", 0},
+    {"input", 'i', "FILE", 0, "Input index file", 0},
     {"threads", 't', "N", 0, "Number of threads", 0},
     {0}};
 
