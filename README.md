@@ -87,4 +87,5 @@ _Run with limited RAM for a massive reference index (MuPBWT streaming, 16 thread
 ./mupbwt query -i index.ser -q queries.bcf -t 16 -m 1 > results_m.txt
 ```
 
-[](query_benchmark_log.png)
+Results with a reference panel of 150K haplotypes and 1M sites. Index size 400Mb:
+![query_benchmark_log.png](query_benchmark_log.png)
