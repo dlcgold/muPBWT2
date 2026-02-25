@@ -87,6 +87,4 @@ _Run with limited RAM for a massive reference index (MuPBWT streaming, 16 thread
 ./mupbwt query -i index.ser -q queries.bcf -t 16 -m 1 > results_m.txt
 ```
 
-## Output Format
-
-The `query` command outputs the matches directly to `STDOUT`.
+[](query_benchmark_log.png)
