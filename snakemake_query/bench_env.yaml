@@ -1,0 +1,11 @@
+name: mupbwt_bench
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - python>=3.9
+  - bcftools>=1.17
+  - pandas
+  - matplotlib
+  - seaborn

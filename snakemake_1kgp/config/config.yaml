@@ -1,10 +1,10 @@
 folder:
-  results: "results"
-  resources: "resources"
+  results: "results_1000_pbml"
+  resources: "/data/mu2/resources_1000"
 tool:
   mupbwtc: "../bin/mupbwt"
-  pbml: "software/PBML/build/pbml"
+  pbml: "software/PBML2/build/pbml"
   dmupbwt: "software/Dynamic-mu-PBWT/build/dmupbwt"
 params:
-  queries: "50"
-  threads: "4"
+  queries: "1000"
+  threads: "16"

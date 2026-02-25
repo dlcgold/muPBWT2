@@ -12,6 +12,7 @@ struct arguments {
   char *output_file;
   char *query_file;
   int threads;
+  int mode;
 };
 
 static struct argp index_argp;
@@ -67,10 +68,12 @@ static struct argp index_argp = {.options = index_options,
                                  .argp_domain = NULL};
 
 static struct argp_option query_options[] = {
-    {"input", 'i', "FILE", 0, "Input SER file", 0},
-    {"query", 'q', "FILE", 0, "Query BCF file", 0},
-    {"threads", 't', "N", 0, "Number of threads", 0},
-
+    {"input", 'i', "FILE", 0, "Input PBWT file"},
+    {"query", 'q', "FILE", 0, "Query BCF file"},
+    {"threads", 't', "INT", 0, "Number of OpenMP threads (default 1)"},
+    {"mode", 'm', "INT", 0,
+     "Streaming mode: 0 = None (All in RAM), 1 = PBWT online (m), 2 = Query "
+     "online (q), 3 = Both online (mq). Default: 0"},
     {0}};
 
 static error_t query_parser(int key, char *arg, struct argp_state *state) {
@@ -86,11 +89,18 @@ static error_t query_parser(int key, char *arg, struct argp_state *state) {
     args->threads = atoi(arg);
     if (args->threads <= 0) {
       args->threads = 1;
-      fprintf(stderr, "Negative number of threads, threads setted to 1\n");
+      fprintf(stderr, "Negative number of threads, threads set to 1\n");
     } else if (args->threads > omp_get_max_threads()) {
       args->threads = omp_get_max_threads();
-      fprintf(stderr, "Max number of threads = %d, threads setted to %d\n",
+      fprintf(stderr, "Max number of threads = %d, threads set to %d\n",
               omp_get_max_threads(), args->threads);
+    }
+    break;
+  case 'm':
+    args->mode = atoi(arg);
+    if (args->mode < 0 || args->mode > 3) {
+      fprintf(stderr, "Invalid mode %d. Must be 0, 1, 2, or 3.\n", args->mode);
+      exit(EINVAL);
     }
     break;
   case ARGP_KEY_END:
@@ -99,6 +109,7 @@ static error_t query_parser(int key, char *arg, struct argp_state *state) {
       argp_help(&query_argp, stdout, ARGP_HELP_STD_HELP, state->argv[0]);
       exit(1);
     }
+
     break;
 
   default:

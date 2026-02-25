@@ -19,7 +19,7 @@ def main():
         "user_time",
         "sys_time",
         "max_mem",
-        "time_measure",
+        "wall_clock",
     ]
 
     res_build = {
@@ -40,12 +40,12 @@ def main():
         if "Built PBWTs" in line:
             match = re.search(r"in ([\d.]+)s", line)
             if match:
-                res_build["time_measure"] = match.group(1)
+                res_build["wall_clock"] = match.group(1)
 
         elif "Queried in" in line:
             match = re.search(r"in ([\d.]+)s", line)
             if match:
-                res_query["time_measure"] = match.group(1)
+                res_query["wall_clock"] = match.group(1)
 
         elif ":" in line:
             tokens = line.split(":", 1)

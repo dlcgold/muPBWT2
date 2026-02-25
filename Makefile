@@ -77,13 +77,16 @@ MAIN_OBJECT = $(BUILD_DIR)/mupbwt.o
 EXEC = $(BIN_DIR)/mupbwt
 
 # ===== FLAGS =====
-CFLAGS = -I$(INCLUDE_DIR) -I$(KLIB_DIR) -I$(HTSLIB_DIR) -Wextra -fopenmp -lz
+CFLAGS = -I$(INCLUDE_DIR) -I$(KLIB_DIR) -I$(HTSLIB_DIR) -Wall -Wextra -fopenmp
 
+# ===== MODALITÀ =====
 ifeq ($(DEBUG),1)
     CFLAGS += -O0 -g -DDEBUG
     $(info *** DEBUG MODE ***)
 else
-    CFLAGS += -O3 
+    OPT_FLAGS = -O3 
+    CFLAGS += $(OPT_FLAGS)
+    LDFLAGS += $(OPT_FLAGS)
 endif
 
 ifeq ($(ASAN),1)
@@ -93,30 +96,29 @@ ifeq ($(ASAN),1)
 endif
 
 ifeq ($(PROF),1)
-    CFLAGS += -pg
-    LDFLAGS += -pg
+    CFLAGS += -g -pg
+    LDFLAGS += -g -pg
     $(info *** PROF MODE ***)
 endif
 
 # ===== LINKING =====
-LDFLAGS += -L$(HTSLIB_DIR) -fopenmp	
+LDFLAGS += -L$(HTSLIB_DIR) -fopenmp    
 LDLIBS  = -lm -lhts -lz
 
 # ===== RULES =====
 $(EXEC): $(MAIN_OBJECT) $(C_OBJECTS)
-	mkdir -p $(BIN_DIR)
-	$(CC) $^ -o $@ $(LDFLAGS) $(LDLIBS)
+		mkdir -p $(BIN_DIR)
+		$(CC) $^ -o $@ $(LDFLAGS) $(LDLIBS)
 
 $(BUILD_DIR)/mupbwt.o: mupbwt.c
-	mkdir -p $(BUILD_DIR)
-	$(CC) $(CFLAGS) -c $< -o $@
+		mkdir -p $(BUILD_DIR)
+		$(CC) $(CFLAGS) -c $< -o $@
 
 $(BUILD_DIR)/%.o: $(SRC_DIR)/%.c
-	mkdir -p $(BUILD_DIR)
-	$(CC) $(CFLAGS) -c $< -o $@
+		mkdir -p $(BUILD_DIR)
+		$(CC) $(CFLAGS) -c $< -o $@
 
 clean:
-	rm -rf $(BUILD_DIR) $(BIN_DIR)
+		rm -rf $(BUILD_DIR) $(BIN_DIR)
 
 .PHONY: clean
-

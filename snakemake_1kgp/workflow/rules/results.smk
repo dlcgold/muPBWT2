@@ -39,6 +39,16 @@ rule mergeExeTime:
             os.path.join(output_folder, "pbml_{t}", "{chr}", "exe.time.csv"),
             chr = PANELS,
             t = t,
+        ),
+        expand(
+            os.path.join(output_folder, "pbmlRecon", "{chr}", "exe.time.csv"),
+            chr = PANELS,
+            t = t,
+        ),
+        expand(
+            os.path.join(output_folder, "pbmlRecon_{t}", "{chr}", "exe.time.csv"),
+            chr = PANELS,
+            t = t,
         )
 
 
@@ -64,6 +74,11 @@ rule mergeMakeTime:
         ),
         expand(
             os.path.join(output_folder, "pbml", "{chr}", "make.time.csv"),
+            chr = PANELS,
+            t = t,
+        ),
+        expand(
+            os.path.join(output_folder, "pbmlRecon", "{chr}", "make.time.csv"),
             chr = PANELS,
             t = t,
         ),
