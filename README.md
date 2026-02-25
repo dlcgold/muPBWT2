@@ -66,12 +66,12 @@ This will generate the `mupbwt` executable in your directory.
 
 The `-m` flag dictates how the tool handles the reference index and the query panel in memory:
 
-| Mode    | Configuration                   | Description                                                                                   | Best For                                                                  |
-| :------ | :------------------------------ | :-------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------ |
-| **`0`** | **Full in RAM** _(Default)_     | Loads both the full MuPBWT index and the query matrix into RAM before computation.            | Maximum speed. Use when server RAM easily exceeds the dataset size.       |
-| **`1`** | **Index Online** (Query in RAM) | Streams the MuPBWT index from disk sequentially while keeping the entire query matrix in RAM. | Huge reference panels where the MuPBWT index exceeds available RAM.       |
-| **`2`** | **Query Online** (Index in RAM) | Keeps the full MuPBWT index in RAM but streams the query panel sequentially from disk.        | Massive query batches that would otherwise cause memory overflow.         |
-| **`3`** | **Full Online**                 | Streams both the MuPBWT index and the query panel from disk simultaneously.                   | Environments with extremely strict memory limits. (Heaviest on Disk I/O). |
+| Mode    | Configuration                   | Description                                                                                  | Best For                                                                  |
+| :------ | :------------------------------ | :------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------ |
+| **`0`** | **Full in RAM** _(Default)_     | Loads both the MuPBWT index and the query panel into RAM before computation.                 | Maximum speed. Use when server RAM easily exceeds the dataset size.       |
+| **`1`** | **Index Online** (Query in RAM) | Streams the MuPBWT index from disk sequentially while keeping the entire query panel in RAM. | Huge reference panels where the MuPBWT index exceeds available RAM.       |
+| **`2`** | **Query Online** (Index in RAM) | Load the MuPBWT index in RAM but streams the query panel sequentially from disk.             | Massive query batches that would otherwise cause memory overflow.         |
+| **`3`** | **Full Online**                 | Streams both the MuPBWT index and the query panel from disk simultaneously.                  | Environments with extremely strict memory limits. (Heaviest on Disk I/O). |
 
 **Examples:**
 
@@ -90,4 +90,3 @@ _Run with limited RAM for a massive reference index (MuPBWT streaming, 16 thread
 ## Output Format
 
 The `query` command outputs the matches directly to `STDOUT`.
-
