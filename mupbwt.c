@@ -77,22 +77,22 @@ int main(int argc, char **argv) {
 
     switch (args.mode) {
     case 0:
-      fprintf(stderr, "Run in mode 0: PBWT and Query in RAM\n");
+      fprintf(stderr, "Run in mode 0: MuPBWT and Query in RAM\n");
       pbwt_query(args.input_file, args.query_file, args.threads);
       break;
 
     case 1:
-      fprintf(stderr, "Run in mode 1: PBWT online, Query in RAM\n");
+      fprintf(stderr, "Run in mode 1: MuPBWT online, Query in RAM\n");
       pbwt_query_m(args.input_file, args.query_file, args.threads);
       break;
 
     case 2:
-      fprintf(stderr, "Run in mode 2: PBWT in RAM, Query online\n");
+      fprintf(stderr, "Run in mode 2: MuPBWT in RAM, Query online\n");
       pbwt_query_q(args.input_file, args.query_file, args.threads);
       break;
 
     case 3:
-      fprintf(stderr, "Run in mode 3: PBWT and Query online\n");
+      fprintf(stderr, "Run in mode 3: MuPBWT and Query online\n");
       pbwt_query_mq(args.input_file, args.query_file, args.threads);
       break;
 

@@ -320,58 +320,6 @@ uint32_t lf(const column_vec *cols, uint32_t col_idx, uint32_t i) {
   return c_arr_get(&prev_col->p, (uint32_t)pos) + offset;
 }
 
-/* uint32_t get_l(const pbwt *pbwt, const uint8_t *q, uint32_t i, uint32_t c_i)
- * { */
-/*   int32_t t_i = (int32_t)i; */
-/*   uint32_t t_lf = c_i; */
-/*   uint32_t t_l = 0; */
-/**/
-/*   while (t_i >= 0) { */
-/*     const pbwt_col *col = &pbwt->cols.a[t_i]; */
-/*     uint32_t r = get_r(col, t_lf); */
-/**/
-/*     uint8_t s = get_ns(col->zero, r); */
-/*     if (q[t_i] != s) { */
-/*       break; */
-/*     } */
-/**/
-/*     if (t_i > 0) { */
-/*       t_lf = lf(&pbwt->cols, (uint32_t)t_i, t_lf); */
-/*     } */
-/**/
-/*     t_i--; */
-/*     t_l++; */
-/*   } */
-/**/
-/*   return t_l; */
-/* } */
-
-/* uint32_t get_l(const pbwt *pbwt, const uint8_t *q, uint32_t i, uint32_t c_i)
- * { */
-/*   int32_t t_i = (int32_t)i; */
-/*   uint32_t t_lf = c_i; */
-/*   uint32_t t_l = 0; */
-/**/
-/*   const pbwt_col *all_cols = pbwt->cols.a; */
-/**/
-/*   while (t_i >= 0) { */
-/*     const pbwt_col *col = &all_cols[t_i]; */
-/**/
-/*     uint32_t r = get_r(col, t_lf); */
-/*     if (q[t_i] != get_ns(col->zero, r)) { */
-/*       break; */
-/*     } */
-/**/
-/*     if (t_i > 0) { */
-/*       t_lf = lf(&pbwt->cols, (uint32_t)t_i, t_lf); */
-/*     } */
-/**/
-/*     t_i--; */
-/*     t_l++; */
-/*   } */
-/**/
-/*   return t_l; */
-/* } */
 uint32_t get_l(const pbwt *pbwt, const uint8_t *q, uint32_t i, uint32_t c_i) {
   int32_t t_i = (int32_t)i;
   uint32_t t_lf = c_i;
@@ -595,6 +543,10 @@ match_vec compute_smem(const pbwt *pbwt, const uint8_t *q, uint32_t q_n) {
 
 void pbwt_query(const char *pbwt_filename, const char *filename, int threads) {
   omp_set_num_threads(threads);
+  clock_t START = clock();
+  struct timespec STARTM, ENDM;
+  clock_gettime(CLOCK_MONOTONIC, &STARTM);
+
   pbwt pbwt;
   memset(&pbwt, 0, sizeof(pbwt));
 
@@ -606,6 +558,11 @@ void pbwt_query(const char *pbwt_filename, const char *filename, int threads) {
 
   pbwt_deserialize(fpb, &pbwt);
   fclose(fpb);
+  clock_gettime(CLOCK_MONOTONIC, &ENDM);
+
+  double wall_time =
+      ENDM.tv_sec - STARTM.tv_sec + (ENDM.tv_nsec - STARTM.tv_nsec) / 1e9;
+  fprintf(stderr, "MuPBWT loaded in %fs\n", wall_time);
 
   htsFile *fp = hts_open(filename, "rb");
 
@@ -613,8 +570,6 @@ void pbwt_query(const char *pbwt_filename, const char *filename, int threads) {
     fprintf(stderr, "%s NOT FOUND\n", filename);
     exit(-1);
   }
-  clock_t START = clock();
-  struct timespec STARTM, ENDM;
   clock_gettime(CLOCK_MONOTONIC, &STARTM);
 
   bcf_hdr_t *hdr = bcf_hdr_read(fp);
@@ -674,7 +629,7 @@ void pbwt_query(const char *pbwt_filename, const char *filename, int threads) {
   }
   clock_gettime(CLOCK_MONOTONIC, &ENDM);
 
-  double wall_time =
+  wall_time =
       ENDM.tv_sec - STARTM.tv_sec + (ENDM.tv_nsec - STARTM.tv_nsec) / 1e9;
   fprintf(stderr, "Queries loaded in %fs\n", wall_time);
   clock_gettime(CLOCK_MONOTONIC, &STARTM);
@@ -1187,6 +1142,9 @@ void pbwt_query_m(const char *pbwt_filename, const char *filename,
   int32_t *gt_arr = NULL;
   int32_t ngt_arr = 0;
   uint32_t check_s = 0;
+  clock_t START = clock();
+  struct timespec STARTM, ENDM;
+  clock_gettime(CLOCK_MONOTONIC, &STARTM);
 
   while (bcf_read(fp, hdr, rec) >= 0 && check_s < p.n_sites) {
     bcf_unpack(rec, BCF_UN_FMT);
@@ -1209,6 +1167,12 @@ void pbwt_query_m(const char *pbwt_filename, const char *filename,
     }
     check_s++;
   }
+  clock_gettime(CLOCK_MONOTONIC, &ENDM);
+
+  double wall_time =
+      ENDM.tv_sec - STARTM.tv_sec + (ENDM.tv_nsec - STARTM.tv_nsec) / 1e9;
+  fprintf(stderr, "Queries loaded in %fs\n", wall_time);
+
   free(gt_arr);
   bcf_destroy(rec);
   bcf_hdr_destroy(hdr);
@@ -1379,6 +1343,10 @@ void pbwt_query_m(const char *pbwt_filename, const char *filename,
 void pbwt_query_q(const char *pbwt_filename, const char *filename,
                   int threads) {
   omp_set_num_threads(threads);
+  clock_t START = clock();
+  struct timespec STARTM, ENDM;
+  clock_gettime(CLOCK_MONOTONIC, &STARTM);
+
   pbwt p;
   memset(&p, 0, sizeof(pbwt));
 
@@ -1397,7 +1365,11 @@ void pbwt_query_q(const char *pbwt_filename, const char *filename,
     pbwt_col_deserialize(fpb, &pbwt_cols[s]);
   }
   fclose(fpb);
+  clock_gettime(CLOCK_MONOTONIC, &ENDM);
 
+  double wall_time =
+      ENDM.tv_sec - STARTM.tv_sec + (ENDM.tv_nsec - STARTM.tv_nsec) / 1e9;
+  fprintf(stderr, "MuPBWT loaded in %fs\n", wall_time);
   htsFile *fp = hts_open(filename, "rb");
   if (fp == NULL) {
     exit(-1);
