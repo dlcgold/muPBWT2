@@ -11,6 +11,17 @@ res_dir = snakemake.params.res_dir
 is_log = snakemake.params.log_scale
 threads = snakemake.params.threads
 
+tool_map = {
+    "mupbwt_old": "mupbwt",
+    "mupbwt_c": "mupbwt2",
+    "mupbwt_c_std": "mupbwt2 (full in ram)",
+    "mupbwt_c_light": "mupbwt2 (only query in ram)",
+    "mupbwt_c_q": "mupbwt2 (only mupbwt in ram)",
+    "mupbwt_c_batch": "mupbwt2 (full online)",
+    "pbml": "pbml",
+    "pbmlRecon": "PBML withPA reconstruction"
+}
+
 nord_palette = ["#BF616A", "#D08770", "#EBCB8B", "#A3BE8C", "#88C0D0", "#81A1C1", "#5E81AC", "#B48EAD"]
 
 idx_file_map = {
@@ -27,7 +38,7 @@ for tool in idx_tools:
         df = pd.read_csv(bench_file, sep="\t")
         disk_size_mb = os.path.getsize(idx_file_map[tool]) / (1024 * 1024)
         idx_data.append({
-            "Tool": tool,
+            "Tool": tool_map.get(tool, tool),
             "Time (s)": df["s"].values[0],
             "Memory (MB)": df["max_rss"].values[0],
             "Disk Size (MB)": disk_size_mb
@@ -57,7 +68,7 @@ for tool in query_tools:
         if os.path.exists(bench_file):
             df = pd.read_csv(bench_file, sep="\t")
             query_data.append({
-                "Tool": tool,
+                "Tool": tool_map.get(tool, tool),
                 "Query Size": int(n),
                 "Time (s)": df["s"].values[0],
                 "Memory (MB)": df["max_rss"].values[0]
@@ -67,25 +78,22 @@ query_df = pd.DataFrame(query_data)
 if hasattr(snakemake.output, 'csv_query'):
     query_df.to_csv(snakemake.output.csv_query, index=False)
 
-
 query_df["Query Size Cat"] = query_df["Query Size"].astype(str)
 
 fig, axes = plt.subplots(1, 2, figsize=(14, 6))
 
 for i, (y_col, title) in enumerate(zip(["Time (s)", "Memory (MB)"], ["Time", "RAM"])):
-    
     sns.lineplot(data=query_df, x="Query Size Cat", y=y_col, hue="Tool", marker="o", linewidth=2.5, ax=axes[i], palette=nord_palette, sort=False, legend=(i==0))
     axes[i].set_title(f"Query {title} ({threads} Threads)")
     axes[i].set_xlabel("Number of Queries")
-    
     if is_log: axes[i].set_yscale("log")
 
 handles, labels = axes[0].get_legend_handles_labels()
 axes[0].get_legend().remove()
 
 plt.tight_layout()
-fig.subplots_adjust(bottom=0.22)
-fig.legend(handles, labels, loc='lower center', ncol=len(query_tools), bbox_to_anchor=(0.5, 0.02), frameon=False)
+fig.subplots_adjust(bottom=0.28)
+fig.legend(handles, labels, loc='lower center', ncol=3, bbox_to_anchor=(0.5, 0.02), frameon=False)
 
 plt.savefig(snakemake.output.plot_query, dpi=300)
 plt.close()

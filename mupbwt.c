@@ -60,6 +60,8 @@ int main(int argc, char **argv) {
             (float)(clock() - START) / CLOCKS_PER_SEC);
     free_pbwt(&pbwt);
   } else if (strcmp(cmd, "query") == 0) {
+    args.mode = 0;
+
     argp_parse(&query_argp, argc - 1, argv + 1, ARGP_IN_ORDER, 0, &args);
 
     if (args.threads <= 0) {
@@ -71,59 +73,39 @@ int main(int argc, char **argv) {
 
     clock_t START = clock();
     struct timespec STARTM, ENDM;
+    clock_gettime(CLOCK_MONOTONIC, &STARTM);
 
-    if (args.batch_mode) {
+    switch (args.mode) {
+    case 0:
+      fprintf(stderr, "Run in mode 0: PBWT and Query in RAM\n");
+      pbwt_query(args.input_file, args.query_file, args.threads);
+      break;
 
-      fprintf(stderr, "Run in batch mode\n");
-      clock_gettime(CLOCK_MONOTONIC, &STARTM);
+    case 1:
+      fprintf(stderr, "Run in mode 1: PBWT online, Query in RAM\n");
+      pbwt_query_m(args.input_file, args.query_file, args.threads);
+      break;
 
-      pbwt_query_batch(args.input_file, args.query_file, args.threads);
+    case 2:
+      fprintf(stderr, "Run in mode 2: PBWT in RAM, Query online\n");
+      pbwt_query_q(args.input_file, args.query_file, args.threads);
+      break;
 
-      clock_gettime(CLOCK_MONOTONIC, &ENDM);
-      double wall_time =
-          ENDM.tv_sec - STARTM.tv_sec + (ENDM.tv_nsec - STARTM.tv_nsec) / 1e9;
-      fprintf(stderr, "Smems computed in %fs\n", wall_time);
+    case 3:
+      fprintf(stderr, "Run in mode 3: PBWT and Query online\n");
+      pbwt_query_mq(args.input_file, args.query_file, args.threads);
+      break;
 
-    } else if (args.light_mode) {
-
-      fprintf(stderr, "Run in light mode\n");
-      clock_gettime(CLOCK_MONOTONIC, &STARTM);
-
-      pbwt_query_multiplex(args.input_file, args.query_file, args.threads);
-
-      clock_gettime(CLOCK_MONOTONIC, &ENDM);
-      double wall_time =
-          ENDM.tv_sec - STARTM.tv_sec + (ENDM.tv_nsec - STARTM.tv_nsec) / 1e9;
-      fprintf(stderr, "Smems computed in %fs\n", wall_time);
-
-    } else {
-
-      fprintf(stderr, "Run in standard mode\n");
-      pbwt pbwt;
-
-      FILE *in = fopen(args.input_file, "rb");
-      if (!in) {
-        fprintf(stderr, "Error opening %s\n", args.input_file);
-        exit(-1);
-      }
-      pbwt_deserialize(in, &pbwt);
-      fclose(in);
-
-      fprintf(stderr, "mupbwt loaded from disk in %fs\n",
-              (float)(clock() - START) / CLOCKS_PER_SEC);
-
-      /* clock_gettime(CLOCK_MONOTONIC, &STARTM); */
-
-      pbwt_query(&pbwt, args.query_file, args.threads);
-
-      /* clock_gettime(CLOCK_MONOTONIC, &ENDM); */
-      /* double wall_time = */
-      /*     ENDM.tv_sec - STARTM.tv_sec + (ENDM.tv_nsec - STARTM.tv_nsec) /
-       * 1e9; */
-      /* fprintf(stderr, "Smems computed in %fs\n", wall_time); */
-
-      free_pbwt(&pbwt);
+    default:
+      fprintf(stderr, "Unknown execution mode!\n");
+      exit(-1);
     }
+
+    clock_gettime(CLOCK_MONOTONIC, &ENDM);
+    double wall_time =
+        ENDM.tv_sec - STARTM.tv_sec + (ENDM.tv_nsec - STARTM.tv_nsec) / 1e9;
+
+    fprintf(stderr, "Total time elapsed: %fs\n", wall_time);
   } else if (strcmp(cmd, "stats") == 0) {
     argp_parse(&stats_argp, argc - 1, argv + 1, 0, 0, &args);
     if (args.threads <= 0) {

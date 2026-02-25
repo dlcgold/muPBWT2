@@ -123,9 +123,11 @@ match_vec compute_smem(const pbwt *pbwt, const uint8_t *q, uint32_t q_n);
 // int_vec get_haps_ms(const pbwt *pbwt, uint32_t p, uint32_t l, uint32_t c_i,
 //                     uint32_t c_r, uint32_t c_s, uint32_t c);
 int_vec get_haps_ms(const pbwt *pbwt, uint32_t p, uint32_t l, uint32_t c);
-void pbwt_query(const pbwt *pbwt, const char *filename, int threads);
-void pbwt_query_multiplex(const char *pbwt_filename, const char *filename,
-                          int threads);
+void pbwt_query(const char *pbwt_filename, const char *filename, int threads);
+void pbwt_query_m(const char *pbwt_filename, const char *filename, int threads);
+void pbwt_query_q(const char *pbwt_filename, const char *filename, int threads);
+void pbwt_query_mq(const char *pbwt_filename, const char *filename,
+                   int threads);
 void free_pbwt(pbwt *p);
 int pbwt_serialize(FILE *fp, const pbwt *p);
 int pbwt_deserialize(FILE *fp, pbwt *p);
@@ -165,6 +167,5 @@ static void pbwt_print_size(const pbwt *p) {
   printf("----------------------------\n");
   printf("Total PBWT Size:      %.4f MB\n", total_size_mb);
 }
-void pbwt_query_batch(const char *pbwt_filename, const char *filename,
-                      int threads);
+
 #endif

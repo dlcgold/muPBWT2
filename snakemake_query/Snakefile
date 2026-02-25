@@ -1,13 +1,5 @@
 import os
 
-#RES_DIR = config.get("res_dir", "resources")
-#OUT_DIR = config.get("out_dir", "results")
-
-#REF_PANEL = config.get("ref_panel", "panel.bcf")
-#QUERY_PANEL = config.get("query_panel", "query.bcf")
-##QUERY_SIZES = config.get("query_sizes", [10, 50, 100])
-#THREADS = config.get("threads", 6)
-
 RES_DIR = config.get("res_dir", "/data/mupbwt_query_bench/resources_150k")
 OUT_DIR = config.get("out_dir", "/data/mupbwt_query_bench/results_150k")
 
@@ -15,12 +7,13 @@ REF_PANEL = config.get("ref_panel", "/data/mupbwt_query_bench/22p_150.bcf")
 QUERY_PANEL = config.get("query_panel", "/data/mupbwt_query_bench/22q_50.bcf")
 QUERY_SIZES = config.get("query_sizes", [100,500,1000,5000,10000,50000,100000])
 THREADS = config.get("threads", 16)
+
 EXEC_MUPBWT_OLD = "./software/MuPBWT/build/mupbwt"
 EXEC_MUPBWT_C   = "../bin/mupbwt"
 EXEC_PBML       = "./software/PBML/build/pbml"
 EXEC_PBML_RECON = "./software/PBML/build/pbmlRecon"
 
-QUERY_TOOLS = ["mupbwt_old", "mupbwt_c_std", "mupbwt_c_batch", "mupbwt_c_light", "pbml", "pbmlRecon"]
+QUERY_TOOLS = ["mupbwt_old", "mupbwt_c_std", "mupbwt_c_light", "mupbwt_c_q", "mupbwt_c_batch", "pbml", "pbmlRecon"]
 INDEX_TOOLS = ["mupbwt_old", "mupbwt_c", "pbml", "pbmlRecon"]
 
 rule all:
@@ -32,16 +25,6 @@ rule all:
         f"{OUT_DIR}/index_benchmark_log.png",
         f"{OUT_DIR}/query_benchmark_log.png"
 
-#rule extract_queries:
-#    input: QUERY_PANEL
-#    output: f"{RES_DIR}/data/queries_{{n}}.bcf"
-#    conda: "bench_env.yaml"
-#    shell:
-#        """
-#       n_samples=$$(( {wildcards.n} / 2 ))
-#        bcftools query -l {input} | head -n $$n_samples > {RES_DIR}/data/samples_{wildcards.n}.txt
-#        bcftools view -S {RES_DIR}/data/samples_{wildcards.n}.txt {input} -Ob -o {output}
-#        """
 rule extract_queries:
     input: QUERY_PANEL
     output: f"{RES_DIR}/data/queries_{{n}}.bcf"
@@ -56,6 +39,7 @@ rule extract_queries:
         set -o pipefail
         bcftools view -S {RES_DIR}/data/samples_{wildcards.n}.txt {input} -Ob -o {output}
         """
+
 rule index_mupbwt_old:
     input: panel=REF_PANEL
     output: idx=f"{RES_DIR}/indexes/ref.old.ser"
@@ -100,18 +84,7 @@ rule query_mupbwt_c_std:
     threads: THREADS
     resources:
         query_slots=1
-    shell: "OMP_NUM_THREADS={threads} {EXEC_MUPBWT_C} query -i {input.idx} -q {input.query} -t {threads} > {output}"
-
-rule query_mupbwt_c_batch:
-    input:
-        idx=f"{RES_DIR}/indexes/ref.new.ser",
-        query=f"{RES_DIR}/data/queries_{{n}}.bcf"
-    output: f"{RES_DIR}/outputs/res_mupbwt_c_batch_{{n}}.txt"
-    benchmark: f"{RES_DIR}/benchmarks/query_mupbwt_c_batch_{{n}}.tsv"
-    threads: THREADS
-    resources:
-        query_slots=1
-    shell: "OMP_NUM_THREADS={threads} {EXEC_MUPBWT_C} query -i {input.idx} -q {input.query} -t {threads} -b > {output}"
+    shell: "OMP_NUM_THREADS={threads} {EXEC_MUPBWT_C} query -i {input.idx} -q {input.query} -t {threads} -m 0 > {output}"
 
 rule query_mupbwt_c_light:
     input:
@@ -122,7 +95,29 @@ rule query_mupbwt_c_light:
     threads: THREADS
     resources:
         query_slots=1
-    shell: "OMP_NUM_THREADS={threads} {EXEC_MUPBWT_C} query -i {input.idx} -q {input.query} -t {threads} -l > {output}"
+    shell: "OMP_NUM_THREADS={threads} {EXEC_MUPBWT_C} query -i {input.idx} -q {input.query} -t {threads} -m 1 > {output}"
+
+rule query_mupbwt_c_q:
+    input:
+        idx=f"{RES_DIR}/indexes/ref.new.ser",
+        query=f"{RES_DIR}/data/queries_{{n}}.bcf"
+    output: f"{RES_DIR}/outputs/res_mupbwt_c_q_{{n}}.txt"
+    benchmark: f"{RES_DIR}/benchmarks/query_mupbwt_c_q_{{n}}.tsv"
+    threads: THREADS
+    resources:
+        query_slots=1
+    shell: "OMP_NUM_THREADS={threads} {EXEC_MUPBWT_C} query -i {input.idx} -q {input.query} -t {threads} -m 2 > {output}"
+
+rule query_mupbwt_c_batch:
+    input:
+        idx=f"{RES_DIR}/indexes/ref.new.ser",
+        query=f"{RES_DIR}/data/queries_{{n}}.bcf"
+    output: f"{RES_DIR}/outputs/res_mupbwt_c_batch_{{n}}.txt"
+    benchmark: f"{RES_DIR}/benchmarks/query_mupbwt_c_batch_{{n}}.tsv"
+    threads: THREADS
+    resources:
+        query_slots=1
+    shell: "OMP_NUM_THREADS={threads} {EXEC_MUPBWT_C} query -i {input.idx} -q {input.query} -t {threads} -m 3 > {output}"
 
 rule query_pbml:
     input:
