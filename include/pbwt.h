@@ -85,8 +85,8 @@ static inline __attribute__((always_inline)) uint32_t get_r(const pbwt_col *col,
   }
   return pos;
 }
-static inline uint32_t get_r_with_hint(const pbwt_col *col, uint32_t i,
-                                       uint32_t hint) {
+static inline __attribute__((always_inline)) uint32_t
+get_r_with_hint(const pbwt_col *col, uint32_t i, uint32_t hint) {
   const c_arr *p = &col->p;
   uint32_t n = (uint32_t)p->n;
   if (n == 0)
@@ -117,11 +117,8 @@ uint32_t pbwt_lce(const pbwt *pbwt, uint32_t i1, uint32_t r1, uint32_t i2,
 lce_res pbwt_lce_best(const pbwt *pbwt, uint32_t i1, uint32_t r1, uint32_t i2,
                       uint32_t r2, uint32_t i3, uint32_t r3, uint32_t c_start);
 
-// match_vec compute_smem(const pbwt *pbwt, const c_bv *q, uint32_t q_n);
 match_vec compute_smem(const pbwt *pbwt, const uint8_t *q, uint32_t q_n);
 
-// int_vec get_haps_ms(const pbwt *pbwt, uint32_t p, uint32_t l, uint32_t c_i,
-//                     uint32_t c_r, uint32_t c_s, uint32_t c);
 int_vec get_haps_ms(const pbwt *pbwt, uint32_t p, uint32_t l, uint32_t c);
 void pbwt_query(const char *pbwt_filename, const char *filename, int threads);
 void pbwt_query_m(const char *pbwt_filename, const char *filename, int threads);
@@ -147,8 +144,10 @@ static void pbwt_print_size(const pbwt *p) {
     return;
 
   double cols_size_mb = 0;
+  size_t n_r = 0;
   for (uint32_t i = 0; i < p->n_sites; ++i) {
     cols_size_mb += pbwt_col_size_mb(&p->cols.a[i]);
+    n_r += p->cols.a[i].p.n;
   }
 
   double phi_size_mb_val = phi_size_mb(&p->phi);
@@ -161,6 +160,7 @@ static void pbwt_print_size(const pbwt *p) {
   printf("----------------------------\n");
   printf("Number of Haplotypes: %u\n", p->n_haps);
   printf("Number of Sites:      %u\n", p->n_sites);
+  printf("Number of Runs:       %u\n", n_r);
   printf("Columns (BWT/RLE):    %.4f MB\n", cols_size_mb);
   printf("Phi Structures:       %.4f MB\n", phi_size_mb_val);
   printf("Struct Overhead:      %.4f MB\n", overhead_mb);
