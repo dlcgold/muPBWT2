@@ -1,7 +1,7 @@
 #include "c_arr.h"
 
 static uint8_t calc_bits(uint32_t max_val) {
-  return max_val == 0 ? 1 : (uint8_t)(floor(log2(max_val)) + 1);
+  return max_val == 0 ? 1 : (uint8_t)(32 - __builtin_clz(max_val));
 }
 
 c_arr *c_arr_create(size_t n, uint32_t max_val) {
