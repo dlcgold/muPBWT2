@@ -6,11 +6,16 @@
 #include "utils.h"
 
 typedef struct {
-  c_arr *phi_pos;
-  c_arr *phi_inv_pos;
-  c_arr *phi_supp;
-  c_arr *phi_inv_supp;
-  c_arr *phi_l_supp;
+  c_arr pos;
+  uint32_t *pos_off;
+  c_arr inv_pos;
+  uint32_t *inv_pos_off;
+  c_arr supp;
+  uint32_t *supp_off;
+  c_arr inv_supp;
+  uint32_t *inv_supp_off;
+  c_arr l_supp;
+  uint32_t *l_supp_off;
   uint32_t n_h;
   uint32_t n_w;
 } phi;
@@ -27,26 +32,30 @@ int phi_deserialize(phi *p, FILE *fp);
 int phi_serialize_gz(const phi *p, gzFile fp);
 int phi_deserialize_gz(phi *p, gzFile fp);
 
-// uint32_t phi_f(const phi *p, uint32_t pa_v, uint32_t c);
-// uint32_t phi_inv_f(const phi *p, uint32_t pa_v, uint32_t c);
-// uint32_t phi_l(const phi *p, uint32_t pa_v, uint32_t c);
 static inline __attribute__((always_inline)) uint32_t phi_f(const phi *p,
                                                             uint32_t pa_v,
                                                             uint32_t c) {
-  uint32_t t_c = c_arr_rank(&p->phi_pos[pa_v], c);
-  t_c -= (t_c == p->phi_supp[pa_v].n) & (t_c > 0);
-  return c_arr_get(&p->phi_supp[pa_v], t_c);
+  uint32_t pos_base = p->pos_off[pa_v];
+  uint32_t pos_len = p->pos_off[pa_v + 1] - pos_base;
+  uint32_t supp_base = p->supp_off[pa_v];
+  uint32_t supp_len = p->supp_off[pa_v + 1] - supp_base;
+
+  uint32_t t_c = c_arr_rank_range(&p->pos, pos_base, pos_len, c);
+  t_c -= (t_c == supp_len) & (t_c > 0);
+  return c_arr_get(&p->supp, supp_base + t_c);
 }
 
 static inline __attribute__((always_inline)) uint32_t phi_inv_f(const phi *p,
                                                                 uint32_t pa_v,
                                                                 uint32_t c) {
-  uint32_t t_c = c_arr_rank(&p->phi_inv_pos[pa_v], c);
-  DBG("rank_%d(%d) = %d", c, pa_v, t_c);
-  t_c -= (t_c == p->phi_inv_supp[pa_v].n) & (t_c > 0);
-  DBG("update rank_%d(%d) = %d", c, pa_v, t_c);
-  DBG("ret = %d", c_arr_get(&p->phi_inv_supp[pa_v], t_c));
-  return c_arr_get(&p->phi_inv_supp[pa_v], t_c);
+  uint32_t pos_base = p->inv_pos_off[pa_v];
+  uint32_t pos_len = p->inv_pos_off[pa_v + 1] - pos_base;
+  uint32_t supp_base = p->inv_supp_off[pa_v];
+  uint32_t supp_len = p->inv_supp_off[pa_v + 1] - supp_base;
+
+  uint32_t t_c = c_arr_rank_range(&p->inv_pos, pos_base, pos_len, c);
+  t_c -= (t_c == supp_len) & (t_c > 0);
+  return c_arr_get(&p->inv_supp, supp_base + t_c);
 }
 
 static inline __attribute__((always_inline)) uint32_t phi_l(const phi *p,
@@ -55,33 +64,35 @@ static inline __attribute__((always_inline)) uint32_t phi_l(const phi *p,
   if (c == 0 || phi_f(p, pa_v, c) == p->n_h)
     return 0;
 
-  uint32_t t_c = c_arr_rank(&p->phi_pos[pa_v], c);
-  t_c -= (t_c == p->phi_supp[pa_v].n) & (t_c > 0);
+  uint32_t pos_base = p->pos_off[pa_v];
+  uint32_t pos_len = p->pos_off[pa_v + 1] - pos_base;
+  uint32_t supp_base = p->supp_off[pa_v];
+  uint32_t supp_len = p->supp_off[pa_v + 1] - supp_base;
+  uint32_t l_supp_base = p->l_supp_off[pa_v];
+
+  uint32_t t_c = c_arr_rank_range(&p->pos, pos_base, pos_len, c);
+  t_c -= (t_c == supp_len) & (t_c > 0);
 
   uint32_t e_c = p->n_w - 1;
-  e_c =
-      e_c -
-      ((t_c < p->phi_supp[pa_v].n - 1) ? e_c - c_arr_get(&p->phi_pos[pa_v], t_c)
-                                       : 0) +
-      ((t_c < p->phi_supp[pa_v].n - 1) ? 0 : e_c - e_c);
+  e_c = e_c -
+        ((t_c < supp_len - 1) ? e_c - c_arr_get(&p->pos, pos_base + t_c) : 0) +
+        ((t_c < supp_len - 1) ? 0 : e_c - e_c);
 
-  return c_arr_get(&p->phi_l_supp[pa_v], t_c) - (e_c - c);
+  return c_arr_get(&p->l_supp, l_supp_base + t_c) - (e_c - c);
 }
+
 static double phi_size_mb(const phi *p) {
 
   if (!p)
     return 0.0;
 
   double total_mb = (double)sizeof(phi) / (1024.0 * 1024.0);
-  uint32_t n = p->n_h;
-  for (uint32_t i = 0; i < n; i++) {
-
-    total_mb += c_arr_size_mb(&p->phi_pos[i]);
-    total_mb += c_arr_size_mb(&p->phi_inv_pos[i]);
-    total_mb += c_arr_size_mb(&p->phi_supp[i]);
-    total_mb += c_arr_size_mb(&p->phi_inv_supp[i]);
-    total_mb += c_arr_size_mb(&p->phi_l_supp[i]);
-  }
+  total_mb += c_arr_size_mb(&p->pos);
+  total_mb += c_arr_size_mb(&p->inv_pos);
+  total_mb += c_arr_size_mb(&p->supp);
+  total_mb += c_arr_size_mb(&p->inv_supp);
+  total_mb += c_arr_size_mb(&p->l_supp);
+  total_mb += 5.0 * (p->n_h + 1) * sizeof(uint32_t) / (1024.0 * 1024.0);
 
   return total_mb;
 }

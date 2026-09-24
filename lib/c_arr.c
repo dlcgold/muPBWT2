@@ -1,7 +1,7 @@
 #include "c_arr.h"
 
 static uint8_t calc_bits(uint32_t max_val) {
-  return max_val == 0 ? 1 : (uint8_t)(floor(log2(max_val)) + 1);
+  return max_val == 0 ? 1 : (uint8_t)(32 - __builtin_clz(max_val));
 }
 
 c_arr *c_arr_create(size_t n, uint32_t max_val) {
@@ -120,63 +120,6 @@ uint32_t c_arr_rank(const c_arr *a, uint32_t v) {
 
   return (uint32_t)(pos + 1);
 }
-
-/* int c_arr_serialize(const c_arr *arr, FILE *fp) { */
-/*   if (!arr || !fp) */
-/*     return -1; */
-/**/
-/*   uint64_t n = arr->n; */
-/*   uint8_t bits = arr->bits; */
-/*   uint64_t total_bits = n * bits; */
-/*   uint64_t data_len = (total_bits + 31) / 32; */
-/**/
-/*   if (fwrite(&n, sizeof(uint64_t), 1, fp) != 1) */
-/*     return -1; */
-/*   if (fwrite(&bits, sizeof(uint8_t), 1, fp) != 1) */
-/*     return -1; */
-/*   if (fwrite(&data_len, sizeof(uint64_t), 1, fp) != 1) */
-/*     return -1; */
-/*   if (fwrite(arr->data, sizeof(uint32_t), data_len, fp) != data_len) */
-/*     return -1; */
-/**/
-/*   return 0; */
-/* } */
-/**/
-/* c_arr *c_arr_deserialize(FILE *fp) { */
-/*   if (!fp) */
-/*     return NULL; */
-/**/
-/*   uint64_t n; */
-/*   uint8_t bits; */
-/*   uint64_t data_len; */
-/**/
-/*   if (fread(&n, sizeof(uint64_t), 1, fp) != 1) */
-/*     return NULL; */
-/*   if (fread(&bits, sizeof(uint8_t), 1, fp) != 1) */
-/*     return NULL; */
-/*   if (fread(&data_len, sizeof(uint64_t), 1, fp) != 1) */
-/*     return NULL; */
-/**/
-/*   c_arr *arr = (c_arr *)malloc(sizeof(c_arr)); */
-/*   if (!arr) */
-/*     return NULL; */
-/**/
-/*   arr->n = (size_t)n; */
-/*   arr->bits = bits; */
-/*   arr->data = (uint32_t *)malloc(data_len * sizeof(uint32_t)); */
-/*   if (!arr->data) { */
-/*     free(arr); */
-/*     return NULL; */
-/*   } */
-/**/
-/*   if (fread(arr->data, sizeof(uint32_t), data_len, fp) != data_len) { */
-/*     free(arr->data); */
-/*     free(arr); */
-/*     return NULL; */
-/*   } */
-/**/
-/*   return arr; */
-/* } */
 
 int c_arr_serialize(const c_arr *arr, FILE *fp) {
   if (!arr || !fp)

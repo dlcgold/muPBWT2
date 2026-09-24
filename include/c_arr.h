@@ -40,9 +40,37 @@ c_arr_get(const c_arr *arr, size_t i) {
   return val;
 }
 
+static inline __attribute__((always_inline)) uint32_t
+c_arr_get1(const c_arr *arr, size_t i) {
+  return (arr->data[i >> 5] >> (i & 31)) & 1u;
+}
+
 bool c_arr_equal(const c_arr *a, const c_arr *b);
 void c_arr_print(const c_arr *a);
 uint32_t c_arr_rank(const c_arr *a, uint32_t v);
+
+static inline __attribute__((always_inline)) uint32_t
+c_arr_rank_range(const c_arr *a, uint32_t base, uint32_t len, uint32_t v) {
+  if (len == 0)
+    return 0;
+
+  size_t pos = 0;
+  size_t n = len;
+  size_t step = 1ULL << (31 - __builtin_clz((uint32_t)n));
+
+  if (c_arr_get(a, base) >= v)
+    return 0;
+
+  for (; step > 0; step >>= 1) {
+    size_t next_pos = pos + step;
+    if (next_pos < n) {
+      if (c_arr_get(a, base + next_pos) < v)
+        pos = next_pos;
+    }
+  }
+
+  return (uint32_t)(pos + 1);
+}
 
 static void print_c_arr_as_quad(const c_arr *a) {
   for (size_t i = 0; i + 3 < a->n; i += 4)
