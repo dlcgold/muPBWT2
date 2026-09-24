@@ -9,7 +9,7 @@ Dependencies:
 ```bash
 git clone https://github.com/attractivechaos/klib.git
 
-git clone https://github.com/samtools/htslib.git
+git clone --recursive https://github.com/samtools/htslib.git
 cd htslib
 ./autogen.sh
 ./configure
