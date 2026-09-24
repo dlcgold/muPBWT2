@@ -101,6 +101,11 @@ ifeq ($(PROF),1)
     $(info *** PROF MODE ***)
 endif
 
+ifeq ($(NATIVE),1)
+    CFLAGS += -march=native -mtune=native
+    $(info *** NATIVE MODE ***)
+endif
+
 # ===== LINKING =====
 LDFLAGS += -L$(HTSLIB_DIR) -fopenmp    
 LDLIBS  = -lm -lhts -lz
