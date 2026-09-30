@@ -390,7 +390,7 @@ uint32_t get_l(const pbwt *pbwt, const c_arr *q, size_t q_base, uint32_t i,
     uint32_t r = get_r_with_hint(col, t_lf, last_r);
     last_r = r;
 
-    if (c_arr_get1(q, q_base + (uint32_t)t_i) != get_ns(col->zero, r)) {
+    if (c_arr_get(q, q_base + (uint32_t)t_i) != get_ns(col->zero, r)) {
       break;
     }
 
@@ -596,24 +596,13 @@ match_vec compute_smem(const pbwt *pbwt, const c_arr *q, size_t q_base,
   s.c_p = c_arr_get(&c_col->e_pa, s.c_r);
   s.c_s = get_ns(c_col->zero, s.c_r);
 
-  size_t word_idx = q_base >> 5;
-  uint32_t shift = (uint32_t)(q_base & 31);
-  uint32_t cur_word = q->data[word_idx];
-
   for (size_t i = 0; i < n_sites; i++) {
     c_col = &all_cols[i];
     pbwt_col *next_col = (i < n_sites - 1) ? &all_cols[i + 1] : NULL;
 
-    uint8_t q_s = (uint8_t)((cur_word >> shift) & 1u);
-    if (i + 1 < n_sites) {
-      if (++shift == 32) {
-        shift = 0;
-        cur_word = q->data[++word_idx];
-      }
-    }
-
-    pbwt_advance_site(pbwt, c_col, next_col, next_col != NULL, q_s,
-                      (uint32_t)i, i == n_sites - 1, q_n, q, q_base, &s, &res);
+    pbwt_advance_site(pbwt, c_col, next_col, next_col != NULL,
+                      (uint8_t)c_arr_get(q, q_base + i), (uint32_t)i,
+                      i == n_sites - 1, q_n, q, q_base, &s, &res);
   }
   return res;
 }
@@ -1195,7 +1184,7 @@ void pbwt_query_m(const char *pbwt_filename, const char *filename,
           __builtin_prefetch(&states[q + 8], 1, 1);
         }
 
-        uint8_t q_s = (uint8_t)c_arr_get1(&q_matrix, q_row_base + q);
+        uint8_t q_s = (uint8_t)c_arr_get(&q_matrix, q_row_base + q);
         q_state s = states[q];
 
         pbwt_advance_site(&p, c_col, next_col, has_next, q_s, i,
