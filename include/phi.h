@@ -73,10 +73,7 @@ static inline __attribute__((always_inline)) uint32_t phi_l(const phi *p,
   uint32_t t_c = c_arr_rank_range(&p->pos, pos_base, pos_len, c);
   t_c -= (t_c == supp_len) & (t_c > 0);
 
-  uint32_t e_c = p->n_w - 1;
-  e_c = e_c -
-        ((t_c < supp_len - 1) ? e_c - c_arr_get(&p->pos, pos_base + t_c) : 0) +
-        ((t_c < supp_len - 1) ? 0 : e_c - e_c);
+  uint32_t e_c = (t_c < pos_len) ? c_arr_get(&p->pos, pos_base + t_c) : p->n_w - 1;
 
   return c_arr_get(&p->l_supp, l_supp_base + t_c) - (e_c - c);
 }

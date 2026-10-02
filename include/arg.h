@@ -13,6 +13,7 @@ struct arguments {
   char *query_file;
   int threads;
   int mode;
+  int thr90;
 };
 
 static struct argp index_argp;
@@ -74,6 +75,10 @@ static struct argp_option query_options[] = {
     {"mode", 'm', "INT", 0,
      "Streaming mode: 0 = None (All in RAM), 1 = PBWT online (m), 2 = Query "
      "online (q), 3 = Both online (mq). Default: 0"},
+    {"thr", 'T', "INT", 0,
+     "Mode-0-only jump-distance threshold for choosing the backward LF-walk "
+     "over the Phi-based scan after a mismatch. Ignored by modes 1-3. "
+     "Default: 60"},
     {0}};
 
 static error_t query_parser(int key, char *arg, struct argp_state *state) {
@@ -100,6 +105,13 @@ static error_t query_parser(int key, char *arg, struct argp_state *state) {
     args->mode = atoi(arg);
     if (args->mode < 0 || args->mode > 3) {
       fprintf(stderr, "Invalid mode %d. Must be 0, 1, 2, or 3.\n", args->mode);
+      exit(EINVAL);
+    }
+    break;
+  case 'T':
+    args->thr90 = atoi(arg);
+    if (args->thr90 < 0) {
+      fprintf(stderr, "Invalid --thr %d: must be >= 0.\n", args->thr90);
       exit(EINVAL);
     }
     break;

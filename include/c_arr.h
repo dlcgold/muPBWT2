@@ -40,11 +40,6 @@ c_arr_get(const c_arr *arr, size_t i) {
   return val;
 }
 
-static inline __attribute__((always_inline)) uint32_t
-c_arr_get1(const c_arr *arr, size_t i) {
-  return (arr->data[i >> 5] >> (i & 31)) & 1u;
-}
-
 bool c_arr_equal(const c_arr *a, const c_arr *b);
 void c_arr_print(const c_arr *a);
 uint32_t c_arr_rank(const c_arr *a, uint32_t v);

@@ -61,6 +61,7 @@ int main(int argc, char **argv) {
     free_pbwt(&pbwt);
   } else if (strcmp(cmd, "query") == 0) {
     args.mode = 0;
+    args.thr90 = -1;
 
     argp_parse(&query_argp, argc - 1, argv + 1, ARGP_IN_ORDER, 0, &args);
 
@@ -78,7 +79,7 @@ int main(int argc, char **argv) {
     switch (args.mode) {
     case 0:
       fprintf(stderr, "Run in mode 0: MuPBWT and Query in RAM\n");
-      pbwt_query(args.input_file, args.query_file, args.threads);
+      pbwt_query(args.input_file, args.query_file, args.threads, args.thr90);
       break;
 
     case 1:
