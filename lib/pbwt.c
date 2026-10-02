@@ -539,7 +539,7 @@ pbwt_advance_site(const pbwt *pbwt, const pbwt_col *c_col,
       d = s->c_i - p_i;
     }
 
-    if (full_q != NULL && d >= 90) {
+    if (full_q != NULL && d >= pbwt->thr90) {
       cur_l = get_l(pbwt, full_q, full_q_base, i, s->c_i);
     } else if (s->p_p < n_haps) {
       uint32_t m =
@@ -607,7 +607,8 @@ match_vec compute_smem(const pbwt *pbwt, const c_arr *q, size_t q_base,
   return res;
 }
 
-void pbwt_query(const char *pbwt_filename, const char *filename, int threads) {
+void pbwt_query(const char *pbwt_filename, const char *filename, int threads,
+                int thr90) {
   omp_set_num_threads(threads);
   clock_t START = clock();
   struct timespec STARTM, ENDM;
@@ -623,6 +624,7 @@ void pbwt_query(const char *pbwt_filename, const char *filename, int threads) {
   setvbuf(fpb, NULL, _IOFBF, 1024 * 1024 * 4);
 
   pbwt_deserialize(fpb, &pbwt);
+  pbwt.thr90 = (thr90 >= 0) ? (uint32_t)thr90 : (uint32_t)MUPBWT_THR90_DEFAULT;
   fclose(fpb);
   clock_gettime(CLOCK_MONOTONIC, &ENDM);
 
