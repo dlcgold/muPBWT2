@@ -61,7 +61,7 @@ This will generate the `mupbwt` executable in your directory.
 - `-q, --query`: Path to the query panel (VCF, BCF, or VCF.gz format).
 - `-t, --threads`: Number of threads (Default: 1).
 - `-m, --mode`: Execution mode for memory management (Default: 0). See the table below.
-- `-T`, `--thr`: Distance threshold value to select if backward scan PBWT or use divergence arrays, when computing len values in mode 0
+- `-T, --thr`: Distance threshold value to select if backward scan PBWT or use divergence arrays, when computing len values in mode 0
 
 ### Memory Modes (`-m`)
 
