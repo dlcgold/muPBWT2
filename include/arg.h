@@ -14,6 +14,8 @@ struct arguments {
   int threads;
   int mode;
   int thr90;
+  int unordered;
+  int scan_view;
 };
 
 static struct argp index_argp;
@@ -79,6 +81,13 @@ static struct argp_option query_options[] = {
      "Mode-0-only jump-distance threshold for choosing the backward LF-walk "
      "over the Phi-based scan after a mismatch. Ignored by modes 1-3. "
      "Default: 60"},
+    {"unordered", 'U', 0, 0,
+     "Mode-0-only: print matches as each query finishes instead of in query "
+     "order. Default: off (ordered)"},
+    {"scan-view", 'V', 0, 0,
+     "Mode-0-only: build a flat per-column run index after loading and use "
+     "it for run lookups, FL and the backward LF walk. Same output, more "
+     "memory. Default: off"},
     {0}};
 
 static error_t query_parser(int key, char *arg, struct argp_state *state) {
@@ -114,6 +123,12 @@ static error_t query_parser(int key, char *arg, struct argp_state *state) {
       fprintf(stderr, "Invalid --thr %d: must be >= 0.\n", args->thr90);
       exit(EINVAL);
     }
+    break;
+  case 'U':
+    args->unordered = 1;
+    break;
+  case 'V':
+    args->scan_view = 1;
     break;
   case ARGP_KEY_END:
     if (!args->input_file || !args->query_file) {
