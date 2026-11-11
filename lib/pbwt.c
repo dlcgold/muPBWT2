@@ -404,6 +404,27 @@ uint32_t get_l(const pbwt *pbwt, const c_arr *q, size_t q_base, uint32_t i,
 
   return t_l;
 }
+
+/* Scan-view (-V) twin of get_l: same result. LF via the flat target array
+ * also yields the run in the previous column, so the walk needs a single run
+ * lookup (at the starting column) instead of one per column. */
+static uint32_t get_l_sv(const pbwt_sv *sv, const c_arr *q, size_t q_base,
+                         uint32_t i, uint32_t c_i) {
+  uint32_t t = i;
+  uint32_t x = c_i;
+  uint32_t r = sv_get_r(sv, t, x);
+  uint32_t t_l = 0;
+  for (;;) {
+    if (c_arr_get(q, q_base + t) != get_ns(sv->h[t].zero, r))
+      break;
+    t_l++;
+    if (t == 0)
+      break;
+    x = sv_lf_r(sv, t, x, &r);
+    t--;
+  }
+  return t_l;
+}
 int_vec get_haps_ms(const pbwt *pbwt, uint32_t p, uint32_t l, uint32_t c) {
   int_vec res;
   kv_init(res);
@@ -425,7 +446,7 @@ int_vec get_haps_ms(const pbwt *pbwt, uint32_t p, uint32_t l, uint32_t c) {
     DBG("testing down %d", d_p);
     if (d_p == pbwt->n_haps)
       break;
-    if (phi_l(&pbwt->phi, d_p, c + 1) >= l) {
+    if (phi_l_fast(&pbwt->phi, d_p, c + 1) >= l) {
       kv_push(uint32_t, res, d_p);
       t_p = d_p;
     } else {
@@ -436,12 +457,13 @@ int_vec get_haps_ms(const pbwt *pbwt, uint32_t p, uint32_t l, uint32_t c) {
   t_p = p;
 
   while (u) {
-    u_p = phi_f(&pbwt->phi, t_p, c + 1);
+    uint32_t t_l;
+    u_p = phi_f_l(&pbwt->phi, t_p, c + 1, &t_l);
     DBG("testing up %d", u_p);
 
     if (u_p == pbwt->n_haps)
       break;
-    if (phi_l(&pbwt->phi, t_p, c + 1) >= l) {
+    if (t_l >= l) {
       kv_push(uint32_t, res, u_p);
       t_p = u_p;
     } else {
@@ -461,13 +483,14 @@ uint32_t get_l_u(const pbwt *pbwt, uint32_t p, uint32_t n, uint32_t c) {
   const uint32_t sentinel = pbwt->n_haps;
 
   for (uint32_t i = 0; i < n; i++) {
-    uint32_t t_l = phi_l(&pbwt->phi, t_p, c);
+    uint32_t t_l;
+    uint32_t n_p = phi_f_l(&pbwt->phi, t_p, c, &t_l);
     if (t_l < m)
       m = t_l;
     if (m == 0)
       return 0;
 
-    t_p = phi_f(&pbwt->phi, t_p, c);
+    t_p = n_p;
 
     if (t_p >= sentinel)
       break;
@@ -485,7 +508,7 @@ uint32_t get_l_d(const pbwt *pbwt, uint32_t p, uint32_t n, uint32_t c) {
     if (next_p >= sentinel)
       break;
 
-    uint32_t t_l = phi_l(&pbwt->phi, next_p, c);
+    uint32_t t_l = phi_l_fast(&pbwt->phi, next_p, c);
 
     if (t_l < m)
       m = t_l;
@@ -497,7 +520,7 @@ uint32_t get_l_d(const pbwt *pbwt, uint32_t p, uint32_t n, uint32_t c) {
   return (m == UINT32_MAX) ? 0 : m;
 }
 static inline __attribute__((always_inline)) void
-pbwt_advance_site(const pbwt *pbwt, const pbwt_col *c_col,
+pbwt_advance_site(const pbwt *pbwt, const pbwt_sv *sv, const pbwt_col *c_col,
                   const pbwt_col *next_col, bool has_next, uint8_t q_s,
                   uint32_t i, bool is_last, uint32_t q_n, const c_arr *full_q,
                   size_t full_q_base, q_state *s, match_vec *out) {
@@ -540,7 +563,8 @@ pbwt_advance_site(const pbwt *pbwt, const pbwt_col *c_col,
     }
 
     if (full_q != NULL && d >= pbwt->thr90) {
-      cur_l = get_l(pbwt, full_q, full_q_base, i, s->c_i);
+      cur_l = sv ? get_l_sv(sv, full_q, full_q_base, i, s->c_i)
+                 : get_l(pbwt, full_q, full_q_base, i, s->c_i);
     } else if (s->p_p < n_haps) {
       uint32_t m =
           is_up ? get_l_u(pbwt, s->p_p, d, i) : get_l_d(pbwt, s->p_p, d, i);
@@ -553,9 +577,15 @@ pbwt_advance_site(const pbwt *pbwt, const pbwt_col *c_col,
   }
 
   if (has_next) {
-    s->c_i = fl(c_col, s->c_i, s->c_r);
-    s->c_r = get_r(next_col, s->c_i);
-    s->c_s = get_ns(next_col->zero, s->c_r);
+    if (sv) {
+      s->c_i = sv_fl(sv, i, s->c_i, s->c_r);
+      s->c_r = sv_get_r(sv, i + 1, s->c_i);
+      s->c_s = get_ns(sv->h[i + 1].zero, s->c_r);
+    } else {
+      s->c_i = fl(c_col, s->c_i, s->c_r);
+      s->c_r = get_r(next_col, s->c_i);
+      s->c_s = get_ns(next_col->zero, s->c_r);
+    }
   }
 
 check_match:
@@ -600,7 +630,38 @@ match_vec compute_smem(const pbwt *pbwt, const c_arr *q, size_t q_base,
     c_col = &all_cols[i];
     pbwt_col *next_col = (i < n_sites - 1) ? &all_cols[i + 1] : NULL;
 
-    pbwt_advance_site(pbwt, c_col, next_col, next_col != NULL,
+    pbwt_advance_site(pbwt, NULL, c_col, next_col, next_col != NULL,
+                      (uint8_t)c_arr_get(q, q_base + i), (uint32_t)i,
+                      i == n_sites - 1, q_n, q, q_base, &s, &res);
+  }
+  return res;
+}
+
+/* Scan-view (-V) twin of compute_smem. */
+match_vec compute_smem_sv(const pbwt *pbwt, const pbwt_sv *sv, const c_arr *q,
+                          size_t q_base, uint32_t q_n) {
+  match_vec res;
+  kv_init(res);
+
+  pbwt_col *all_cols = pbwt->cols.a;
+  uint32_t n_haps = pbwt->n_haps;
+  uint32_t n_sites = pbwt->n_sites;
+
+  pbwt_col *c_col = &all_cols[0];
+
+  q_state s;
+  s.p_p = 0;
+  s.p_l = 0;
+  s.c_i = n_haps - 1;
+  s.c_r = c_col->e_pa.n - 1;
+  s.c_p = c_arr_get(&c_col->e_pa, s.c_r);
+  s.c_s = get_ns(c_col->zero, s.c_r);
+
+  for (size_t i = 0; i < n_sites; i++) {
+    c_col = &all_cols[i];
+    pbwt_col *next_col = (i < n_sites - 1) ? &all_cols[i + 1] : NULL;
+
+    pbwt_advance_site(pbwt, sv, c_col, next_col, next_col != NULL,
                       (uint8_t)c_arr_get(q, q_base + i), (uint32_t)i,
                       i == n_sites - 1, q_n, q, q_base, &s, &res);
   }
@@ -608,7 +669,7 @@ match_vec compute_smem(const pbwt *pbwt, const c_arr *q, size_t q_base,
 }
 
 void pbwt_query(const char *pbwt_filename, const char *filename, int threads,
-                int thr90) {
+                int thr90, int unordered, int scan_view) {
   omp_set_num_threads(threads);
   clock_t START = clock();
   struct timespec STARTM, ENDM;
@@ -631,6 +692,30 @@ void pbwt_query(const char *pbwt_filename, const char *filename, int threads,
   double wall_time =
       ENDM.tv_sec - STARTM.tv_sec + (ENDM.tv_nsec - STARTM.tv_nsec) / 1e9;
   fprintf(stderr, "MuPBWT loaded in %fs\n", wall_time);
+
+  pbwt_sv sv;
+  memset(&sv, 0, sizeof(sv));
+  if (scan_view) {
+    clock_gettime(CLOCK_MONOTONIC, &STARTM);
+    if (pbwt_sv_build(&sv, pbwt.cols.a, (uint32_t)pbwt.cols.n) != 0) {
+      fprintf(stderr, "scan view build failed\n");
+      exit(-1);
+    }
+    clock_gettime(CLOCK_MONOTONIC, &ENDM);
+    wall_time =
+        ENDM.tv_sec - STARTM.tv_sec + (ENDM.tv_nsec - STARTM.tv_nsec) / 1e9;
+    fprintf(stderr,
+            "Scan view built in %fs (%u cols, %lu runs, %lu samples, %.1f MB)\n",
+            wall_time, sv.n_cols, (unsigned long)sv.n_runs,
+            (unsigned long)sv.n_smp,
+            (sv.n_cols * sizeof(sv_col) + sv.n_runs * 8.0 + sv.n_smp * 4.0) /
+                (1024.0 * 1024.0));
+    const char *ck = getenv("MUPBWT_SV_SELFCHECK");
+    if (ck && atoi(ck) > 0) {
+      if (pbwt_sv_selfcheck(&sv, &pbwt.cols, pbwt.n_haps, (uint32_t)atoi(ck)))
+        exit(-1);
+    }
+  }
 
   htsFile *fp = hts_open(filename, "rb");
 
@@ -705,24 +790,62 @@ void pbwt_query(const char *pbwt_filename, const char *filename, int threads,
   fprintf(stderr, "Queries loaded in %fs\n", wall_time);
   clock_gettime(CLOCK_MONOTONIC, &STARTM);
 
-#pragma omp parallel for default(none) shared(pbwt, q_p, n, n_sites, stdout)   \
-    schedule(dynamic) ordered
-  for (size_t i = 0; i < n; i++) {
-    match_vec local_match =
-        compute_smem(&pbwt, &q_p, (size_t)i * n_sites, i);
+  if (scan_view && unordered) {
+    match_vec *matches = malloc(n * sizeof(match_vec));
+#pragma omp parallel for default(none) shared(pbwt, sv, q_p, n, n_sites,      \
+                                                  matches) schedule(dynamic)
+    for (size_t i = 0; i < n; i++) {
+      matches[i] = compute_smem_sv(&pbwt, &sv, &q_p, (size_t)i * n_sites, i);
+    }
+    for (size_t i = 0; i < n; i++) {
+      match_vec_print(&matches[i]);
+      match_vec_free(&matches[i]);
+    }
+    free(matches);
+  } else if (scan_view) {
+#pragma omp parallel for default(none)                                        \
+    shared(pbwt, sv, q_p, n, n_sites, stdout) schedule(dynamic) ordered
+    for (size_t i = 0; i < n; i++) {
+      match_vec local_match =
+          compute_smem_sv(&pbwt, &sv, &q_p, (size_t)i * n_sites, i);
 
 #pragma omp ordered
-    {
-      match_vec_print(&local_match);
-    }
+      { match_vec_print(&local_match); }
 
-    match_vec_free(&local_match);
+      match_vec_free(&local_match);
+    }
+  } else if (unordered) {
+    match_vec *matches = malloc(n * sizeof(match_vec));
+#pragma omp parallel for default(none) shared(pbwt, q_p, n, n_sites, matches) \
+    schedule(dynamic)
+    for (size_t i = 0; i < n; i++) {
+      matches[i] = compute_smem(&pbwt, &q_p, (size_t)i * n_sites, i);
+    }
+    for (size_t i = 0; i < n; i++) {
+      match_vec_print(&matches[i]);
+      match_vec_free(&matches[i]);
+    }
+    free(matches);
+  } else {
+#pragma omp parallel for default(none) shared(pbwt, q_p, n, n_sites, stdout) \
+    schedule(dynamic) ordered
+    for (size_t i = 0; i < n; i++) {
+      match_vec local_match =
+          compute_smem(&pbwt, &q_p, (size_t)i * n_sites, i);
+
+#pragma omp ordered
+      { match_vec_print(&local_match); }
+
+      match_vec_free(&local_match);
+    }
   }
   clock_gettime(CLOCK_MONOTONIC, &ENDM);
 
   wall_time =
       ENDM.tv_sec - STARTM.tv_sec + (ENDM.tv_nsec - STARTM.tv_nsec) / 1e9;
   fprintf(stderr, "Smems computed in %fs\n", wall_time);
+  if (scan_view)
+    pbwt_sv_free(&sv);
   free_pbwt(&pbwt);
   c_arr_free(&q_p);
 }
@@ -1000,7 +1123,7 @@ void pbwt_query_mq(const char *pbwt_filename, const char *filename,
         uint8_t q_s = q_row[q];
         q_state s = states[q];
 
-        pbwt_advance_site(&p, c_col, next_col, has_next, q_s, i,
+        pbwt_advance_site(&p, NULL, c_col, next_col, has_next, q_s, i,
                           i == p.n_sites - 1, (uint32_t)q, NULL, 0, &s,
                           &matches[q]);
 
@@ -1189,7 +1312,7 @@ void pbwt_query_m(const char *pbwt_filename, const char *filename,
         uint8_t q_s = (uint8_t)c_arr_get(&q_matrix, q_row_base + q);
         q_state s = states[q];
 
-        pbwt_advance_site(&p, c_col, next_col, has_next, q_s, i,
+        pbwt_advance_site(&p, NULL, c_col, next_col, has_next, q_s, i,
                           i == p.n_sites - 1, (uint32_t)q, NULL, 0, &s,
                           &matches[q]);
 
@@ -1337,7 +1460,7 @@ void pbwt_query_q(const char *pbwt_filename, const char *filename,
         uint8_t q_s = q_row[q];
         q_state s = states[q];
 
-        pbwt_advance_site(&p, c_col, next_col, has_next, q_s, i,
+        pbwt_advance_site(&p, NULL, c_col, next_col, has_next, q_s, i,
                           i == p.n_sites - 1, (uint32_t)q, NULL, 0, &s,
                           &matches[q]);
 

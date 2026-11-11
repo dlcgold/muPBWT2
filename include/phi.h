@@ -73,9 +73,43 @@ static inline __attribute__((always_inline)) uint32_t phi_l(const phi *p,
   uint32_t t_c = c_arr_rank_range(&p->pos, pos_base, pos_len, c);
   t_c -= (t_c == supp_len) & (t_c > 0);
 
+  // The last support entry's end column is n_w-1 only when that entry was
+  // the synthetic "chromosome end" one appended by the builder (supp_len ==
+  // pos_len + 1); when supp_len == pos_len, the last entry has a real pos
+  // and e_c must be that pos, not n_w-1. Was: (t_c < supp_len - 1), which
+  // mistreats the no-extra-entry case and underflows the returned length.
   uint32_t e_c = (t_c < pos_len) ? c_arr_get(&p->pos, pos_base + t_c) : p->n_w - 1;
 
   return c_arr_get(&p->l_supp, l_supp_base + t_c) - (e_c - c);
+}
+
+static inline __attribute__((always_inline)) uint32_t
+phi_f_l(const phi *p, uint32_t pa_v, uint32_t c, uint32_t *l_out) {
+  uint32_t pos_base = p->pos_off[pa_v];
+  uint32_t pos_len = p->pos_off[pa_v + 1] - pos_base;
+  uint32_t supp_base = p->supp_off[pa_v];
+  uint32_t supp_len = p->supp_off[pa_v + 1] - supp_base;
+
+  uint32_t t_c = c_arr_rank_range(&p->pos, pos_base, pos_len, c);
+  t_c -= (t_c == supp_len) & (t_c > 0);
+  uint32_t f = c_arr_get(&p->supp, supp_base + t_c);
+
+  if (c == 0 || f == p->n_h) {
+    *l_out = 0;
+    return f;
+  }
+
+  uint32_t l_supp_base = p->l_supp_off[pa_v];
+  uint32_t e_c = (t_c < pos_len) ? c_arr_get(&p->pos, pos_base + t_c) : p->n_w - 1;
+  *l_out = c_arr_get(&p->l_supp, l_supp_base + t_c) - (e_c - c);
+  return f;
+}
+
+static inline __attribute__((always_inline)) uint32_t
+phi_l_fast(const phi *p, uint32_t pa_v, uint32_t c) {
+  uint32_t l;
+  phi_f_l(p, pa_v, c, &l);
+  return l;
 }
 
 static double phi_size_mb(const phi *p) {
