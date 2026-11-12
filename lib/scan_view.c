@@ -42,7 +42,6 @@ int pbwt_sv_build(pbwt_sv *sv, const pbwt_col *cols, uint32_t n_cols) {
     for (uint32_t r = 0; r < n; r++) {
       uint32_t s = c_arr_get(&col->p, r);
       st[r] = s;
-      /* the last column has no successor; its tgt is never read */
       tg[r] = (c + 1 < n_cols) ? fl(col, s, r) : 0;
     }
     if (n > SV_SMALL) {
