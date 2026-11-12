@@ -405,9 +405,6 @@ uint32_t get_l(const pbwt *pbwt, const c_arr *q, size_t q_base, uint32_t i,
   return t_l;
 }
 
-/* Scan-view (-V) twin of get_l: same result. LF via the flat target array
- * also yields the run in the previous column, so the walk needs a single run
- * lookup (at the starting column) instead of one per column. */
 static uint32_t get_l_sv(const pbwt_sv *sv, const c_arr *q, size_t q_base,
                          uint32_t i, uint32_t c_i) {
   uint32_t t = i;
@@ -637,7 +634,6 @@ match_vec compute_smem(const pbwt *pbwt, const c_arr *q, size_t q_base,
   return res;
 }
 
-/* Scan-view (-V) twin of compute_smem. */
 match_vec compute_smem_sv(const pbwt *pbwt, const pbwt_sv *sv, const c_arr *q,
                           size_t q_base, uint32_t q_n) {
   match_vec res;
