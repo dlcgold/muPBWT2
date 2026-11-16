@@ -200,14 +200,14 @@ void pbwt_build(char *filename, pbwt *pbwt, int threads) {
 
   for (size_t i = 0; i < pbwt->n_haps; i++) {
     if (i == 0) {
-      if (supp_pa_b[l_pa[i]].n == 0 ||
-          supp_pa_b[l_pa[i]].a[supp_pa_b[l_pa[i]].n - 1] != pbwt->n_haps) {
+      if (supp_b[l_pa[i]].n == 0 ||
+          supp_b[l_pa[i]].a[supp_b[l_pa[i]].n - 1] != c) {
         kv_push(uint32_t, supp_pa_b[l_pa[i]], pbwt->n_haps);
         kv_push(uint32_t, supp_da_b[l_pa[i]], 0);
       }
     } else {
-      if (supp_pa_b[l_pa[i]].n == 0 ||
-          supp_pa_b[l_pa[i]].a[supp_pa_b[l_pa[i]].n - 1] != l_pa[i - 1]) {
+      if (supp_b[l_pa[i]].n == 0 ||
+          supp_b[l_pa[i]].a[supp_b[l_pa[i]].n - 1] != c) {
         kv_push(uint32_t, supp_pa_b[l_pa[i]], l_pa[i - 1]);
         kv_push(uint32_t, supp_da_b[l_pa[i]], l_da[i]);
       }
@@ -375,7 +375,7 @@ uint32_t lf(const column_vec *cols, uint32_t col_idx, uint32_t i) {
 }
 
 uint32_t get_l(const pbwt *pbwt, const c_arr *q, size_t q_base, uint32_t i,
-              uint32_t c_i) {
+               uint32_t c_i) {
   int32_t t_i = (int32_t)i;
   uint32_t t_lf = c_i;
   uint32_t t_l = 0;
@@ -405,6 +405,9 @@ uint32_t get_l(const pbwt *pbwt, const c_arr *q, size_t q_base, uint32_t i,
   return t_l;
 }
 
+/* Scan-view (-V) twin of get_l: same result. LF via the flat target array
+ * also yields the run in the previous column, so the walk needs a single run
+ * lookup (at the starting column) instead of one per column. */
 static uint32_t get_l_sv(const pbwt_sv *sv, const c_arr *q, size_t q_base,
                          uint32_t i, uint32_t c_i) {
   uint32_t t = i;
@@ -595,8 +598,10 @@ check_match:
   }
 
   if (is_last && cur_l != 0) {
-    match m = {
-        .l = cur_l, .q_n = q_n, .e = i, .h = get_haps_ms(pbwt, cur_p, cur_l, i)};
+    match m = {.l = cur_l,
+               .q_n = q_n,
+               .e = i,
+               .h = get_haps_ms(pbwt, cur_p, cur_l, i)};
     KV_PUSH_MATCH_VEC(*out, m);
   }
 
@@ -634,6 +639,7 @@ match_vec compute_smem(const pbwt *pbwt, const c_arr *q, size_t q_base,
   return res;
 }
 
+/* Scan-view (-V) twin of compute_smem. */
 match_vec compute_smem_sv(const pbwt *pbwt, const pbwt_sv *sv, const c_arr *q,
                           size_t q_base, uint32_t q_n) {
   match_vec res;
@@ -700,12 +706,12 @@ void pbwt_query(const char *pbwt_filename, const char *filename, int threads,
     clock_gettime(CLOCK_MONOTONIC, &ENDM);
     wall_time =
         ENDM.tv_sec - STARTM.tv_sec + (ENDM.tv_nsec - STARTM.tv_nsec) / 1e9;
-    fprintf(stderr,
-            "Scan view built in %fs (%u cols, %lu runs, %lu samples, %.1f MB)\n",
-            wall_time, sv.n_cols, (unsigned long)sv.n_runs,
-            (unsigned long)sv.n_smp,
-            (sv.n_cols * sizeof(sv_col) + sv.n_runs * 8.0 + sv.n_smp * 4.0) /
-                (1024.0 * 1024.0));
+    fprintf(
+        stderr,
+        "Scan view built in %fs (%u cols, %lu runs, %lu samples, %.1f MB)\n",
+        wall_time, sv.n_cols, (unsigned long)sv.n_runs, (unsigned long)sv.n_smp,
+        (sv.n_cols * sizeof(sv_col) + sv.n_runs * 8.0 + sv.n_smp * 4.0) /
+            (1024.0 * 1024.0));
     const char *ck = getenv("MUPBWT_SV_SELFCHECK");
     if (ck && atoi(ck) > 0) {
       if (pbwt_sv_selfcheck(&sv, &pbwt.cols, pbwt.n_haps, (uint32_t)atoi(ck)))
@@ -788,8 +794,8 @@ void pbwt_query(const char *pbwt_filename, const char *filename, int threads,
 
   if (scan_view && unordered) {
     match_vec *matches = malloc(n * sizeof(match_vec));
-#pragma omp parallel for default(none) shared(pbwt, sv, q_p, n, n_sites,      \
-                                                  matches) schedule(dynamic)
+#pragma omp parallel for default(none)                                         \
+    shared(pbwt, sv, q_p, n, n_sites, matches) schedule(dynamic)
     for (size_t i = 0; i < n; i++) {
       matches[i] = compute_smem_sv(&pbwt, &sv, &q_p, (size_t)i * n_sites, i);
     }
@@ -799,20 +805,22 @@ void pbwt_query(const char *pbwt_filename, const char *filename, int threads,
     }
     free(matches);
   } else if (scan_view) {
-#pragma omp parallel for default(none)                                        \
+#pragma omp parallel for default(none)                                         \
     shared(pbwt, sv, q_p, n, n_sites, stdout) schedule(dynamic) ordered
     for (size_t i = 0; i < n; i++) {
       match_vec local_match =
           compute_smem_sv(&pbwt, &sv, &q_p, (size_t)i * n_sites, i);
 
 #pragma omp ordered
-      { match_vec_print(&local_match); }
+      {
+        match_vec_print(&local_match);
+      }
 
       match_vec_free(&local_match);
     }
   } else if (unordered) {
     match_vec *matches = malloc(n * sizeof(match_vec));
-#pragma omp parallel for default(none) shared(pbwt, q_p, n, n_sites, matches) \
+#pragma omp parallel for default(none) shared(pbwt, q_p, n, n_sites, matches)  \
     schedule(dynamic)
     for (size_t i = 0; i < n; i++) {
       matches[i] = compute_smem(&pbwt, &q_p, (size_t)i * n_sites, i);
@@ -823,14 +831,15 @@ void pbwt_query(const char *pbwt_filename, const char *filename, int threads,
     }
     free(matches);
   } else {
-#pragma omp parallel for default(none) shared(pbwt, q_p, n, n_sites, stdout) \
+#pragma omp parallel for default(none) shared(pbwt, q_p, n, n_sites, stdout)   \
     schedule(dynamic) ordered
     for (size_t i = 0; i < n; i++) {
-      match_vec local_match =
-          compute_smem(&pbwt, &q_p, (size_t)i * n_sites, i);
+      match_vec local_match = compute_smem(&pbwt, &q_p, (size_t)i * n_sites, i);
 
 #pragma omp ordered
-      { match_vec_print(&local_match); }
+      {
+        match_vec_print(&local_match);
+      }
 
       match_vec_free(&local_match);
     }
