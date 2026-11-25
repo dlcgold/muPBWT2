@@ -3,7 +3,7 @@
 Paper: Results, "Query-size scaling experiment on simulated data".
 
 - One 150k-haplotype simulated panel, increasing number of queries (`data.query_scaling.query_sizes`)
-- Tools: mupbwt-c (modes 0-3, `-U`, `-V`), muPBWT, PBML, PBWT
+- Tools: mupbwt2 (modes 0-3, `-U`, `-V`), muPBWT, PBML, PBWT
 - Output: `<results_dir>/query_scaling/results/`
 
 ```shell

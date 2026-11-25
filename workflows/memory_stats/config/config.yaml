@@ -11,9 +11,9 @@ threads: 12
 reps: 3
 mem_cap_gb: 14
 tools:
-  mupbwtc:
-    exe: '{tools_dir}/mupbwt-c/bin/mupbwt'
-    repo: https://github.com/dlcgold/mupbwt-c.git
+  mupbwt2:
+    exe: '{tools_dir}/mupbwt2/bin/mupbwt2'
+    repo: https://github.com/dlcgold/mupbwt2.git
     ref: main
 memory_stats:
   cases:

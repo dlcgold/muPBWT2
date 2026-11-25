@@ -4,7 +4,7 @@ S_OUT = OUT + "/thr_sweep"
 
 rule sweep_query:
     input:
-        exe = EXE["mupbwtc"],
+        exe = EXE["mupbwt2"],
         idx = lambda w: CASES[w.case]["index_dir"] + "/mupbwtc_t" + str(T) + ".ser",
         query = lambda w: CASES[w.case]["query"]
     output:
@@ -17,7 +17,7 @@ rule sweep_query:
     resources:
         mem_gb = MEM_GB
     params:
-        exe = EXE["mupbwtc"]
+        exe = EXE["mupbwt2"]
     shell:
         """
         cat {input.idx} {input.query} > /dev/null

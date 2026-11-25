@@ -7,9 +7,9 @@ pools_dir: '{work_dir}/pools'
 raw_dir: '{work_dir}/raw'
 out_dir: '{results_dir}/scale_stress'
 tools:
-  mupbwtc:
-    exe: '{tools_dir}/mupbwt-c/bin/mupbwt'
-    repo: https://github.com/dlcgold/mupbwt-c.git
+  mupbwt2:
+    exe: '{tools_dir}/mupbwt2/bin/mupbwt2'
+    repo: https://github.com/dlcgold/mupbwt2.git
     ref: main
   mupbwt_cpp:
     exe: '{tools_dir}/muPBWT/build/mupbwt'

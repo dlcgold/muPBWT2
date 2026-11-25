@@ -3,7 +3,7 @@ M_OUT = OUT + "/memory_stats"
 
 rule stats_case:
     input:
-        exe = EXE["mupbwtc"],
+        exe = EXE["mupbwt2"],
         idx = lambda w: CASES[w.case]["index_dir"] + "/mupbwtc_t" + str(T) + ".ser"
     output:
         M_OUT + "/{case}.txt"
@@ -13,7 +13,7 @@ rule stats_case:
     resources:
         mem_gb = MEM_GB
     params:
-        exe = EXE["mupbwtc"],
+        exe = EXE["mupbwt2"],
         err = M_OUT + "/{case}.err"
     shell:
         """

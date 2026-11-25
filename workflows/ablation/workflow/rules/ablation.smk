@@ -5,7 +5,7 @@ BASELINES = ["mode0", "mode0_V", "mupbwt_cpp"]
 
 rule ablation_query:
     input:
-        exe = EXE["mupbwtc"],
+        exe = EXE["mupbwt2"],
         idx = lambda w: CASES[w.case]["index_dir"] + "/mupbwtc_t" + str(T) + ".ser",
         query = lambda w: CASES[w.case]["query"]
     output:
@@ -18,7 +18,7 @@ rule ablation_query:
     resources:
         mem_gb = MEM_GB
     params:
-        exe = EXE["mupbwtc"],
+        exe = EXE["mupbwt2"],
         thr = lambda w: A["thresholds"][w.x]
     shell:
         """

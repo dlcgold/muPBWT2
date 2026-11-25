@@ -2,7 +2,7 @@
 
 Paper: Results, "Threshold tuning" (threshold sweep figure).
 
-- Mode 0 of mupbwt-c for each threshold in the config, on each case
+- Mode 0 of mupbwt2 for each threshold in the config, on each case
 - Computes the regret of every threshold against the best one
 - Output: `results/thr_sweep/` (`sweep_results.csv`, `sweep_analysis.md`, `sweep_raw_times.png`, `sweep_regret.png`)
 
