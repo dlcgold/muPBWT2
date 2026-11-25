@@ -71,10 +71,10 @@ CC = clang
 C_SOURCES = $(wildcard $(SRC_DIR)/*.c)
 C_OBJECTS = $(patsubst $(SRC_DIR)/%.c, $(BUILD_DIR)/%.o, $(C_SOURCES))
 
-MAIN_SOURCE = mupbwt.c
-MAIN_OBJECT = $(BUILD_DIR)/mupbwt.o
+MAIN_SOURCE = mupbwt2.c
+MAIN_OBJECT = $(BUILD_DIR)/mupbwt2.o
 
-EXEC = $(BIN_DIR)/mupbwt
+EXEC = $(BIN_DIR)/mupbwt2
 
 # ===== FLAGS =====
 CFLAGS = -I$(INCLUDE_DIR) -I$(KLIB_DIR) -I$(HTSLIB_DIR) -Wall -Wextra -fopenmp
@@ -115,7 +115,7 @@ $(EXEC): $(MAIN_OBJECT) $(C_OBJECTS)
 		mkdir -p $(BIN_DIR)
 		$(CC) $^ -o $@ $(LDFLAGS) $(LDLIBS)
 
-$(BUILD_DIR)/mupbwt.o: mupbwt.c
+$(BUILD_DIR)/mupbwt2.o: mupbwt2.c
 		mkdir -p $(BUILD_DIR)
 		$(CC) $(CFLAGS) -c $< -o $@
 
