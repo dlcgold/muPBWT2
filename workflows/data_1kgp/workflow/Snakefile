@@ -1,0 +1,17 @@
+configfile: "config/config.yaml"
+
+include: "rules/config.smk"
+
+OUT = config["out_dir"]
+KGP = config["data"]["1kgp"]
+CHROMOSOMES = [str(c) for c in KGP["chromosomes"]]
+QUERY_HAPLOTYPES = 2 * int(KGP["query_individuals"])
+INPUT = OUT + "/panel_scaling/resources/input"
+
+rule all:
+    input:
+        expand(INPUT + "/{chromosome}/panel_{chromosome}.bcf", chromosome=CHROMOSOMES),
+        expand(INPUT + "/{chromosome}/queries_{chromosome}_" + str(QUERY_HAPLOTYPES) + ".bcf", chromosome=CHROMOSOMES)
+
+include: "rules/download.smk"
+include: "rules/split.smk"

@@ -1,0 +1,21 @@
+configfile: "config/config.yaml"
+
+include: "rules/config.smk"
+
+OUT = config["out_dir"]
+TABLES = config["tables_dir"]
+T = int(config["threads"])
+REPS = list(range(1, int(config["reps"]) + 1))
+RUN = workflow.basedir + "/scripts/run_capped.sh"
+CASES = config["pbwt_shard"]["cases"]
+
+rule all:
+    input:
+        TABLES + "/pbwt_shard.tex"
+
+include: "rules/common.smk"
+include: "rules/pbwt_shard.smk"
+include: "rules/pbwt.smk"
+include: "rules/mupbwtc.smk"
+include: "rules/simulate.smk"
+include: "rules/subsets.smk"

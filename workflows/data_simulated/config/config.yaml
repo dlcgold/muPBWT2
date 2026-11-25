@@ -1,0 +1,33 @@
+data_dir: /path/to/data
+work_dir: /path/to/work
+results_dir: /path/to/results
+tools_dir: /path/to/tools
+tools_src_dir: '{tools_dir}/src'
+pools_dir: '{work_dir}/pools'
+raw_dir: '{work_dir}/raw'
+out_dir: '{data_dir}'
+mem_cap_gb: 14
+data:
+  # Simulated panels. stdpopsim HomSap, one chromosome, demographic_model with number_of_populations
+  # populations; all haplotypes are sampled from the population at sampled_population_index (0-based, 1 = CEU).
+  # Reproducible with random_seed. length_multiplier scales the chromosome length (1.0 = full, lower only for tests).
+  stdpopsim:
+    species: HomSap
+    chromosome: chr22
+    demographic_model: OutOfAfrica_3G09
+    sampled_population_index: 1
+    number_of_populations: 3
+    random_seed: 42
+    length_multiplier: 1.0
+  # One simulated pool of panel_haplotypes + max(query_sizes) haplotypes.
+  # The first panel_haplotypes are the reference panel; the others are cut into one query set per entry of
+  # query_sizes (each set is the first n haplotypes after the panel). Sizes must be even.
+  query_scaling:
+    panel_haplotypes: 150000
+    query_sizes: [100, 500, 1000, 5000, 10000, 50000]
+  # One simulated pool of query_haplotypes + max(panel_sizes) haplotypes.
+  # The first query_haplotypes are the queries; each entry of panel_sizes is a reference panel taken from the
+  # haplotypes after the queries (50000, 200000 and 599000 are named 50k, 200k and 600k). Sizes must be even.
+  scale_stress:
+    query_haplotypes: 1000
+    panel_sizes: [50000, 200000, 599000]

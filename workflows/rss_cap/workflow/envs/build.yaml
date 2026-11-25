@@ -1,0 +1,21 @@
+channels:
+  - conda-forge
+dependencies:
+  - git=2.56.1
+  - make=4.4.1
+  - cmake=3.31.8
+  - autoconf=2.72
+  - automake=1.20
+  - libtool=2.5.4
+  - perl=5.44.0
+  - pkg-config=0.29.2
+  - c-compiler=2.0.0
+  - cxx-compiler=2.0.0
+  - clang=23.1.6
+  - llvm-openmp=23.1.6
+  - zlib=1.3.2
+  - bzip2=1.0.8
+  - xz=5.8.3
+  - libcurl=8.23.0
+  - libdeflate=1.26
+  - openssl=3.6.5

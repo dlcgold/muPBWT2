@@ -1,0 +1,22 @@
+configfile: "config/config.yaml"
+
+include: "rules/config.smk"
+
+OUT = config["out_dir"]
+T = int(config["threads"])
+REPS = list(range(1, int(config["reps"]) + 1))
+CASES = config["thr_sweep"]["cases"]
+
+rule all:
+    input:
+        OUT + "/thr_sweep/sweep_analysis.md",
+        OUT + "/thr_sweep/sweep_raw_times.png",
+        OUT + "/thr_sweep/sweep_regret.png"
+
+include: "rules/common.smk"
+include: "rules/thr_sweep.smk"
+include: "rules/mupbwtc.smk"
+include: "rules/simulate.smk"
+include: "rules/subsets.smk"
+include: "rules/download.smk"
+include: "rules/split.smk"

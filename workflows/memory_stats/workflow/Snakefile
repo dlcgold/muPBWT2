@@ -1,0 +1,21 @@
+configfile: "config/config.yaml"
+
+include: "rules/config.smk"
+
+OUT = config["out_dir"]
+TABLES = config["tables_dir"]
+T = int(config["threads"])
+CASES = config["memory_stats"]["cases"]
+
+rule all:
+    input:
+        TABLES + "/memory_components.tex",
+        TABLES + "/rho_stats.tex"
+
+include: "rules/common.smk"
+include: "rules/memory_stats.smk"
+include: "rules/mupbwtc.smk"
+include: "rules/simulate.smk"
+include: "rules/subsets.smk"
+include: "rules/download.smk"
+include: "rules/split.smk"

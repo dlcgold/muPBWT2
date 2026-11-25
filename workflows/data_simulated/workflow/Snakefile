@@ -1,0 +1,41 @@
+configfile: "config/config.yaml"
+
+include: "rules/config.smk"
+
+OUT = config["out_dir"]
+DATA = config["data"]
+STDPOPSIM = DATA["stdpopsim"]
+QS = DATA["query_scaling"]
+SS = DATA["scale_stress"]
+
+POOLS = {
+    "query_scaling": {"haplotypes": QS["panel_haplotypes"] + max(QS["query_sizes"])},
+    "scale_stress": {"haplotypes": SS["query_haplotypes"] + max(SS["panel_sizes"])}
+}
+
+SUBSETS = {}
+SUBSETS["query_scaling/resources/input/22p_150.bcf"] = {
+    "pool": "query_scaling", "first_haplotype": 0, "haplotypes": QS["panel_haplotypes"]}
+for n in QS["query_sizes"]:
+    SUBSETS[f"query_scaling/resources/input/queries_150k_{n}.bcf"] = {
+        "pool": "query_scaling", "first_haplotype": QS["panel_haplotypes"], "haplotypes": n}
+SUBSETS["scale_stress/resources/input/queries.bcf"] = {
+    "pool": "scale_stress", "first_haplotype": 0, "haplotypes": SS["query_haplotypes"]}
+for n in SS["panel_sizes"]:
+    tier = f"{round(n, -4) // 1000 if n >= 10000 else n // 1000}k"
+    SUBSETS[f"scale_stress/resources/input/{tier}/panel_{tier}.bcf"] = {
+        "pool": "scale_stress", "first_haplotype": SS["query_haplotypes"], "haplotypes": n}
+
+for path, s in SUBSETS.items():
+    end = s["first_haplotype"] + s["haplotypes"]
+    if s["first_haplotype"] % 2 or s["haplotypes"] % 2:
+        raise WorkflowError(f"{path}: haplotype counts must be even")
+    if end > POOLS[s["pool"]]["haplotypes"]:
+        raise WorkflowError(f"{path}: needs {end} haplotypes but the pool has {POOLS[s['pool']]['haplotypes']}")
+
+rule all:
+    input:
+        [OUT + "/" + path for path in SUBSETS]
+
+include: "rules/simulate.smk"
+include: "rules/subsets.smk"

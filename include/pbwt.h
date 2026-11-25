@@ -129,33 +129,100 @@ void print_for(const pbwt *pbwt, uint32_t c);
 void print_lce(const pbwt *pbwt, uint32_t c);
 void print_row(const pbwt *pbwt, uint32_t r);
 
+static size_t arr_bytes(const c_arr *a) { return c_arr_buffer_bytes(a); }
+
 static void pbwt_print_size(const pbwt *p) {
   if (!p)
     return;
 
-  double cols_size_mb = 0;
-  size_t n_r = 0;
+  uint64_t b_p = 0, b_uv = 0, b_t = 0, b_bpa = 0, b_bda = 0, b_epa = 0;
+  uint64_t rho = 0, r_max = 0, col_struct = 0;
   for (uint32_t i = 0; i < p->n_sites; ++i) {
-    cols_size_mb += pbwt_col_size_mb(&p->cols.a[i]);
-    n_r += p->cols.a[i].p.n;
+    const pbwt_col *c = &p->cols.a[i];
+    b_p += arr_bytes(&c->p);
+    b_uv += arr_bytes(&c->uv);
+    b_t += arr_bytes(&c->t);
+    b_bpa += arr_bytes(&c->b_pa);
+    b_bda += arr_bytes(&c->b_da);
+    b_epa += arr_bytes(&c->e_pa);
+    col_struct += sizeof(pbwt_col);
+    rho += c->p.n;
+    if (c->p.n > r_max)
+      r_max = c->p.n;
   }
 
-  double phi_size_mb_val = phi_size_mb(&p->phi);
+  const phi *f = &p->phi;
+  uint64_t f_pos = arr_bytes(&f->pos), f_ipos = arr_bytes(&f->inv_pos);
+  uint64_t f_supp = arr_bytes(&f->supp), f_isupp = arr_bytes(&f->inv_supp);
+  uint64_t f_lsupp = arr_bytes(&f->l_supp);
+  uint64_t f_off = 5ull * (f->n_h + 1) * sizeof(uint32_t);
+  uint64_t rp_max = 0, rp_sum = 0, ri_max = 0, ri_sum = 0;
+  for (uint32_t x = 0; x < f->n_h; ++x) {
+    uint64_t a = f->pos_off[x + 1] - f->pos_off[x];
+    uint64_t b = f->inv_pos_off[x + 1] - f->inv_pos_off[x];
+    rp_sum += a;
+    ri_sum += b;
+    if (a > rp_max)
+      rp_max = a;
+    if (b > ri_max)
+      ri_max = b;
+  }
 
-  double overhead_mb = (double)sizeof(pbwt) / (1024.0 * 1024.0);
+  uint64_t sv_bytes = 0, sv_runs = 0;
+  pbwt_sv sv;
+  if (pbwt_sv_build(&sv, p->cols.a, p->n_sites) == 0) {
+    sv_runs = sv.n_runs;
+    sv_bytes = sv.n_runs * 2ull * sizeof(uint32_t) +
+               sv.n_smp * sizeof(uint32_t) +
+               (uint64_t)sv.n_cols * sizeof(sv_col);
+    pbwt_sv_free(&sv);
+  }
 
-  double total_size_mb = cols_size_mb + phi_size_mb_val + overhead_mb;
+  uint64_t cols_total = b_p + b_uv + b_t + b_bpa + b_bda + b_epa + col_struct;
+  uint64_t phi_total = f_pos + f_ipos + f_supp + f_isupp + f_lsupp + f_off +
+                       sizeof(phi);
+  uint64_t total = cols_total + phi_total + sizeof(pbwt);
 
   printf("PBWT Memory Usage Breakdown:\n");
   printf("----------------------------\n");
   printf("Number of Haplotypes: %u\n", p->n_haps);
   printf("Number of Sites:      %u\n", p->n_sites);
-  printf("Number of Runs:       %u\n", n_r);
-  printf("Columns (BWT/RLE):    %.4f MB\n", cols_size_mb);
-  printf("Phi Structures:       %.4f MB\n", phi_size_mb_val);
-  printf("Struct Overhead:      %.4f MB\n", overhead_mb);
+  printf("Number of Runs:       %llu\n", (unsigned long long)rho);
+  printf("Columns (BWT/RLE):    %.4f MB\n", cols_total / 1048576.0);
+  printf("Phi Structures:       %.4f MB\n", phi_total / 1048576.0);
+  printf("Struct Overhead:      %.4f MB\n", sizeof(pbwt) / 1048576.0);
   printf("----------------------------\n");
-  printf("Total PBWT Size:      %.4f MB\n", total_size_mb);
+  printf("Total PBWT Size:      %.4f MB\n", total / 1048576.0);
+  printf("\ncomponent,bytes\n");
+  printf("columns_run_heads,%llu\n", (unsigned long long)b_p);
+  printf("columns_lf_fl,%llu\n", (unsigned long long)b_uv);
+  printf("columns_thresholds,%llu\n", (unsigned long long)b_t);
+  printf("columns_sample_begin_pa,%llu\n", (unsigned long long)b_bpa);
+  printf("columns_sample_begin_da,%llu\n", (unsigned long long)b_bda);
+  printf("columns_sample_end_pa,%llu\n", (unsigned long long)b_epa);
+  printf("columns_struct,%llu\n", (unsigned long long)col_struct);
+  printf("columns_total,%llu\n", (unsigned long long)cols_total);
+  printf("phi_pos,%llu\n", (unsigned long long)f_pos);
+  printf("phi_inv_pos,%llu\n", (unsigned long long)f_ipos);
+  printf("phi_supp,%llu\n", (unsigned long long)f_supp);
+  printf("phi_inv_supp,%llu\n", (unsigned long long)f_isupp);
+  printf("phi_l_supp,%llu\n", (unsigned long long)f_lsupp);
+  printf("phi_offsets,%llu\n", (unsigned long long)f_off);
+  printf("phi_total,%llu\n", (unsigned long long)phi_total);
+  printf("index_total,%llu\n", (unsigned long long)total);
+  printf("scan_view,%llu\n", (unsigned long long)sv_bytes);
+  printf("\nstatistic,value\n");
+  printf("haplotypes,%u\n", p->n_haps);
+  printf("sites,%u\n", p->n_sites);
+  printf("rho,%llu\n", (unsigned long long)rho);
+  printf("rho_over_hw,%.8f\n", (double)rho / ((double)p->n_haps * p->n_sites));
+  printf("runs_per_column_mean,%.4f\n", (double)rho / p->n_sites);
+  printf("runs_per_column_max,%llu\n", (unsigned long long)r_max);
+  printf("phi_heads_per_row_mean,%.4f\n", (double)rp_sum / f->n_h);
+  printf("phi_heads_per_row_max,%llu\n", (unsigned long long)rp_max);
+  printf("phi_tails_per_row_mean,%.4f\n", (double)ri_sum / f->n_h);
+  printf("phi_tails_per_row_max,%llu\n", (unsigned long long)ri_max);
+  printf("scan_view_runs,%llu\n", (unsigned long long)sv_runs);
 }
 
 #endif

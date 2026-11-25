@@ -1,0 +1,9 @@
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.12.16
+  - stdpopsim=0.3.0
+  - msprime=1.4.2
+  - tskit=1.0.4
+  - bcftools=1.24
