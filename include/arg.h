@@ -86,8 +86,8 @@ static struct argp_option query_options[] = {
      "order. Default: off (ordered)"},
     {"scan-view", 'V', 0, 0,
      "Mode-0-only: build a flat per-column run index after loading and use "
-     "it for run lookups, FL and the backward LF walk. Same output, more "
-     "memory. Default: off"},
+     "it for run lookups, FL and the backward LF walk. Same output, faster, "
+     "with slightly more memory. Default: off"},
     {0}};
 
 static error_t query_parser(int key, char *arg, struct argp_state *state) {

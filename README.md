@@ -4,16 +4,21 @@ A high-performance C implementation of the MuPBWT for extremely fast and memory-
 
 ## Compilation
 
-Dependencies:
+Clone the repository with `--recursive` to fetch the `klib` and `htslib` submodules:
 
 ```bash
-git clone https://github.com/attractivechaos/klib.git
+git clone --recursive https://github.com/dlcgold/mupbwt-c.git
+cd mupbwt-c
+```
 
-git clone --recursive https://github.com/samtools/htslib.git
+If you already cloned without it, run `git submodule update --init --recursive`. Then build htslib:
+
+```bash
 cd htslib
-./autogen.sh
+autoreconf -i
 ./configure
 make
+cd ..
 ```
 
 Compile:
@@ -22,7 +27,7 @@ Compile:
 make
 ```
 
-This will generate the `mupbwt` executable in your directory.
+This will generate the `bin/mupbwt` executable.
 
 ---
 
@@ -31,7 +36,7 @@ This will generate the `mupbwt` executable in your directory.
 **Usage:**
 
 ```bash
-./mupbwt index -i <reference.vcf/bcf> -o <output_index.ser>
+./bin/mupbwt index -i <reference.vcf/bcf> -o <output_index.ser>
 ```
 
 **Arguments:**
@@ -42,7 +47,7 @@ This will generate the `mupbwt` executable in your directory.
 **Example:**
 
 ```bash
-./mupbwt index -i reference_panel.bcf -o index.ser
+./bin/mupbwt index -i reference_panel.bcf -o index.ser
 ```
 
 ---
@@ -52,7 +57,7 @@ This will generate the `mupbwt` executable in your directory.
 **Usage:**
 
 ```bash
-./mupbwt query -i <index.ser> -q <query.vcf/bcf> -t <threads> -m <mode> > matches.txt
+./bin/mupbwt query -i <index.ser> -q <query.vcf/bcf> -t <threads> -m <mode> > matches.txt
 ```
 
 **Arguments:**
@@ -62,6 +67,8 @@ This will generate the `mupbwt` executable in your directory.
 - `-t, --threads`: Number of threads (Default: 1).
 - `-m, --mode`: Execution mode for memory management (Default: 0). See the table below.
 - `-T, --thr`: Distance threshold value to select if backward scan PBWT or use divergence arrays, when computing len values in mode 0
+- `-U, --unordered`: Mode 0 only. Print matches as each query finishes instead of in query order (Default: off, ordered).
+- `-V, --scan-view`: Mode 0 only. Build a flat per-column run index after loading and use it for run lookups, FL and the backward LF walk. Same output, faster, with slightly more memory (Default: off).
 
 ### Memory Modes (`-m`)
 
@@ -79,13 +86,13 @@ The `-m` flag dictates how the tool handles the reference index and the query pa
 _Run with maximum performance (Full RAM, 16 threads):_
 
 ```bash
-./mupbwt query -i index.ser -q queries.bcf -t 16 -m 0 > results_std.txt
+./bin/mupbwt query -i index.ser -q queries.bcf -t 16 -m 0 > results_std.txt
 ```
 
 _Run with limited RAM for a massive reference index (MuPBWT streaming, 16 threads):_
 
 ```bash
-./mupbwt query -i index.ser -q queries.bcf -t 16 -m 1 > results_m.txt
+./bin/mupbwt query -i index.ser -q queries.bcf -t 16 -m 1 > results_m.txt
 ```
 
 Results with a reference panel of 150K haplotypes and 1M sites. Index size 400Mb:
