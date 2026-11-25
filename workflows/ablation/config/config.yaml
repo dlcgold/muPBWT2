@@ -1,0 +1,85 @@
+data_dir: /path/to/data
+work_dir: /path/to/work
+results_dir: /path/to/results
+tools_dir: /path/to/tools
+tools_src_dir: '{tools_dir}/src'
+pools_dir: '{work_dir}/pools'
+raw_dir: '{work_dir}/raw'
+out_dir: '{results_dir}/ablation'
+tables_dir: '{results_dir}/ablation/tables'
+threads: 12
+reps: 3
+mem_cap_gb: 14
+tools:
+  mupbwtc:
+    exe: '{tools_dir}/mupbwt-c/bin/mupbwt'
+    repo: https://github.com/dlcgold/mupbwt-c.git
+    ref: main
+  mupbwt_cpp:
+    exe: '{tools_dir}/muPBWT/build/mupbwt'
+    repo: https://github.com/dlcgold/muPBWT.git
+    ref: main
+ablation:
+  thresholds:
+    xi0: 0
+    xiinf: 2147483647
+  cases:
+    chr20_500:
+      label: 1KGP chr20, 500 queries
+      panel: '{data_dir}/panel_scaling/resources/input/20/panel_20.bcf'
+      query: '{data_dir}/panel_scaling/resources/input/20/queries_20_500.bcf'
+      index_dir: '{results_dir}/panel_scaling/resources/indexes/chr20'
+      bench_dir: '{results_dir}/panel_scaling/resources/benchmarks/chr20'
+      panel_data:
+        source: 1kgp
+        part: panel
+        chromosome: '20'
+      query_data:
+        source: 1kgp
+        part: queries
+        chromosome: '20'
+    sim150k_5000:
+      label: Sim. 150k, 5000 queries
+      panel: '{data_dir}/query_scaling/resources/input/22p_150.bcf'
+      query: '{data_dir}/query_scaling/resources/input/queries_150k_5000.bcf'
+      index_dir: '{results_dir}/query_scaling/resources/indexes/150k'
+      bench_dir: '{results_dir}/query_scaling/resources/benchmarks/n5000'
+      panel_data:
+        source: query_scaling
+        part: panel
+      query_data:
+        source: query_scaling
+        part: queries
+        haplotypes: 5000
+    sim150k_10000:
+      label: Sim. 150k, 10000 queries
+      panel: '{data_dir}/query_scaling/resources/input/22p_150.bcf'
+      query: '{data_dir}/query_scaling/resources/input/queries_150k_10000.bcf'
+      index_dir: '{results_dir}/query_scaling/resources/indexes/150k'
+      bench_dir: '{results_dir}/query_scaling/resources/benchmarks/n10000'
+      panel_data:
+        source: query_scaling
+        part: panel
+      query_data:
+        source: query_scaling
+        part: queries
+        haplotypes: 10000
+data:
+  1kgp:
+    url_template: https://ftp.1000genomes.ebi.ac.uk/vol1/ftp/release/20130502/ALL.chr{chromosome}.phase3_shapeit2_mvncall_integrated_v5b.20130502.genotypes.vcf.gz
+    panel_individuals: 2000
+    query_individuals: 250
+  stdpopsim:
+    species: HomSap
+    chromosome: chr22
+    demographic_model: OutOfAfrica_3G09
+    sampled_population_index: 1
+    number_of_populations: 3
+    random_seed: 42
+    length_multiplier: 1.0
+  query_scaling:
+    panel_haplotypes: 150000
+    query_sizes: [100, 500, 1000, 5000, 10000, 50000]
+  scale_stress:
+    query_haplotypes: 1000
+    panel_sizes: [50000, 200000, 599000]

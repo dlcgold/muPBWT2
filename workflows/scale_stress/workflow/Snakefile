@@ -1,0 +1,19 @@
+configfile: "config/config.yaml"
+
+include: "rules/config.smk"
+
+include: "rules/common.smk"
+
+rule all:
+    input:
+        RESULTS + "/query_metrics.csv",
+        RESULTS + "/index_metrics.csv",
+        expand(RESULTS + "/{fig}{scale}.png", fig=["opt_modes_thr60_bar_v2", "opt_vs_others_thr60_bar_v2", "index_vs_others_bar"], scale=["", "_logscale", "_symlog"])
+
+include: "rules/mupbwtc.smk"
+include: "rules/mupbwt_cpp.smk"
+include: "rules/pbml.smk"
+include: "rules/pbwt.smk"
+include: "rules/results.smk"
+include: "rules/simulate.smk"
+include: "rules/subsets.smk"

@@ -1,0 +1,101 @@
+data_dir: /path/to/data
+work_dir: /path/to/work
+results_dir: /path/to/results
+tools_dir: /path/to/tools
+tools_src_dir: '{tools_dir}/src'
+pools_dir: '{work_dir}/pools'
+raw_dir: '{work_dir}/raw'
+out_dir: '{results_dir}/memory_stats'
+tables_dir: '{results_dir}/memory_stats/tables'
+threads: 12
+reps: 3
+mem_cap_gb: 14
+tools:
+  mupbwtc:
+    exe: '{tools_dir}/mupbwt-c/bin/mupbwt'
+    repo: https://github.com/dlcgold/mupbwt-c.git
+    ref: main
+memory_stats:
+  cases:
+    chr1:
+      label: 1KGP chr1
+      panel: '{data_dir}/panel_scaling/resources/input/1/panel_1.bcf'
+      index_dir: '{results_dir}/panel_scaling/resources/indexes/chr1'
+      panel_data:
+        source: 1kgp
+        part: panel
+        chromosome: '1'
+    chr5:
+      label: 1KGP chr5
+      panel: '{data_dir}/panel_scaling/resources/input/5/panel_5.bcf'
+      index_dir: '{results_dir}/panel_scaling/resources/indexes/chr5'
+      panel_data:
+        source: 1kgp
+        part: panel
+        chromosome: '5'
+    chr10:
+      label: 1KGP chr10
+      panel: '{data_dir}/panel_scaling/resources/input/10/panel_10.bcf'
+      index_dir: '{results_dir}/panel_scaling/resources/indexes/chr10'
+      panel_data:
+        source: 1kgp
+        part: panel
+        chromosome: '10'
+    chr20:
+      label: 1KGP chr20
+      panel: '{data_dir}/panel_scaling/resources/input/20/panel_20.bcf'
+      index_dir: '{results_dir}/panel_scaling/resources/indexes/chr20'
+      panel_data:
+        source: 1kgp
+        part: panel
+        chromosome: '20'
+    sim50k:
+      label: Sim. 50k
+      panel: '{data_dir}/scale_stress/resources/input/50k/panel_50k.bcf'
+      index_dir: '{results_dir}/scale_stress/resources/indexes/50k'
+      panel_data:
+        source: scale_stress
+        part: panel
+        haplotypes: 50000
+    sim150k:
+      label: Sim. 150k
+      panel: '{data_dir}/query_scaling/resources/input/22p_150.bcf'
+      index_dir: '{results_dir}/query_scaling/resources/indexes/150k'
+      panel_data:
+        source: query_scaling
+        part: panel
+    sim200k:
+      label: Sim. 200k
+      panel: '{data_dir}/scale_stress/resources/input/200k/panel_200k.bcf'
+      index_dir: '{results_dir}/scale_stress/resources/indexes/200k'
+      panel_data:
+        source: scale_stress
+        part: panel
+        haplotypes: 200000
+    sim599k:
+      label: Sim. 599k
+      panel: '{data_dir}/scale_stress/resources/input/600k/panel_600k.bcf'
+      index_dir: '{results_dir}/scale_stress/resources/indexes/600k'
+      panel_data:
+        source: scale_stress
+        part: panel
+        haplotypes: 599000
+data:
+  1kgp:
+    url_template: https://ftp.1000genomes.ebi.ac.uk/vol1/ftp/release/20130502/ALL.chr{chromosome}.phase3_shapeit2_mvncall_integrated_v5b.20130502.genotypes.vcf.gz
+    panel_individuals: 2000
+    query_individuals: 250
+  stdpopsim:
+    species: HomSap
+    chromosome: chr22
+    demographic_model: OutOfAfrica_3G09
+    sampled_population_index: 1
+    number_of_populations: 3
+    random_seed: 42
+    length_multiplier: 1.0
+  query_scaling:
+    panel_haplotypes: 150000
+    query_sizes: [100, 500, 1000, 5000, 10000, 50000]
+  scale_stress:
+    query_haplotypes: 1000
+    panel_sizes: [50000, 200000, 599000]

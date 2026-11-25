@@ -1,0 +1,84 @@
+data_dir: /path/to/data
+work_dir: /path/to/work
+results_dir: /path/to/results
+tools_dir: /path/to/tools
+tools_src_dir: '{tools_dir}/src'
+pools_dir: '{work_dir}/pools'
+raw_dir: '{work_dir}/raw'
+out_dir: '{results_dir}/scale_stress'
+tools:
+  mupbwtc:
+    exe: '{tools_dir}/mupbwt-c/bin/mupbwt'
+    repo: https://github.com/dlcgold/mupbwt-c.git
+    ref: main
+  mupbwt_cpp:
+    exe: '{tools_dir}/muPBWT/build/mupbwt'
+    repo: https://github.com/dlcgold/muPBWT.git
+    ref: main
+  pbml:
+    exe: '{tools_dir}/PBML/build/pbml'
+    repo: https://github.com/uwaiseibna/PBML.git
+    ref: main
+  pbwt_durbin:
+    exe: '{tools_dir}/pbwt/pbwt'
+    repo: https://github.com/richarddurbin/pbwt
+    ref: master
+threads: 12
+reps: 3
+mem_cap_gb: 14
+pbml_min_length: 1
+pbml_min_occ: 1
+variants:
+  mode0: -m 0
+  mode0_U: -m 0 -U
+  mode0_V: -m 0 -V
+  mode0_V_U: -m 0 -V -U
+  mode1: -m 1
+  mode2: -m 2
+  mode3: -m 3
+panels:
+  50k: '{data_dir}/scale_stress/resources/input/50k/panel_50k.bcf'
+  200k: '{data_dir}/scale_stress/resources/input/200k/panel_200k.bcf'
+  600k: '{data_dir}/scale_stress/resources/input/600k/panel_600k.bcf'
+queries:
+  queries: '{data_dir}/scale_stress/resources/input/queries.bcf'
+cases:
+  50k:
+    panel: 50k
+    query: queries
+    group:
+      Tier: 50k
+  200k:
+    panel: 200k
+    query: queries
+    group:
+      Tier: 200k
+  600k:
+    panel: 600k
+    query: queries
+    group:
+      Tier: 600k
+plot:
+  group_col: Tier
+  x_order:
+  - 50k
+  - 200k
+  - 600k
+  x_labels:
+  - 50k
+  - 200k
+  - 599k
+  x_axis_title: Panel size tier
+  exclude_from_plot: {}
+data:
+  stdpopsim:
+    species: HomSap
+    chromosome: chr22
+    demographic_model: OutOfAfrica_3G09
+    sampled_population_index: 1
+    number_of_populations: 3
+    random_seed: 42
+    length_multiplier: 1.0
+  scale_stress:
+    query_haplotypes: 1000
+    panel_sizes: [50000, 200000, 599000]

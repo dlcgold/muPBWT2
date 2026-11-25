@@ -1,0 +1,26 @@
+configfile: "config/config.yaml"
+
+include: "rules/config.smk"
+
+OUT = config["out_dir"]
+TABLES = config["tables_dir"]
+T = int(config["threads"])
+REPS = list(range(1, int(config["reps"]) + 1))
+RUN = workflow.basedir + "/scripts/run_capped.sh"
+
+CASES = config["cpu_time"]["cases"]
+
+rule all:
+    input:
+        TABLES + "/cpu_time.tex"
+
+include: "rules/common.smk"
+include: "rules/cpu_time.smk"
+include: "rules/mupbwtc.smk"
+include: "rules/mupbwt_cpp.smk"
+include: "rules/pbml.smk"
+include: "rules/pbwt.smk"
+include: "rules/simulate.smk"
+include: "rules/subsets.smk"
+include: "rules/download.smk"
+include: "rules/split.smk"

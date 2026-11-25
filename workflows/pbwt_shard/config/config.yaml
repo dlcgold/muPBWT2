@@ -1,0 +1,144 @@
+data_dir: /path/to/data
+work_dir: /path/to/work
+results_dir: /path/to/results
+tools_dir: /path/to/tools
+tools_src_dir: '{tools_dir}/src'
+pools_dir: '{work_dir}/pools'
+raw_dir: '{work_dir}/raw'
+out_dir: '{results_dir}/pbwt_shard'
+tables_dir: '{results_dir}/pbwt_shard/tables'
+threads: 12
+reps: 3
+mem_cap_gb: 14
+tools:
+  mupbwtc:
+    exe: '{tools_dir}/mupbwt-c/bin/mupbwt'
+    repo: https://github.com/dlcgold/mupbwt-c.git
+    ref: main
+  pbwt_durbin:
+    exe: '{tools_dir}/pbwt/pbwt'
+    repo: https://github.com/richarddurbin/pbwt
+    ref: master
+pbwt_shard:
+  shards: 12
+  cases:
+    150k_q1000:
+      panel: '{data_dir}/query_scaling/resources/input/22p_150.bcf'
+      query: '{data_dir}/query_scaling/resources/input/queries_150k_1000.bcf'
+      index_dir: '{results_dir}/query_scaling/resources/indexes/150k'
+      query_index_dir: '{results_dir}/query_scaling/resources/indexes/n1000'
+      bench_dir: '{results_dir}/query_scaling/resources/benchmarks/n1000'
+      panel_label: 150k
+      n_queries: 1000
+      total_haplotypes: 1000
+      panel_data:
+        source: query_scaling
+        part: panel
+      query_data:
+        source: query_scaling
+        part: queries
+        haplotypes: 1000
+    150k_q10000:
+      panel: '{data_dir}/query_scaling/resources/input/22p_150.bcf'
+      query: '{data_dir}/query_scaling/resources/input/queries_150k_10000.bcf'
+      index_dir: '{results_dir}/query_scaling/resources/indexes/150k'
+      query_index_dir: '{results_dir}/query_scaling/resources/indexes/n10000'
+      bench_dir: '{results_dir}/query_scaling/resources/benchmarks/n10000'
+      panel_label: 150k
+      n_queries: 10000
+      total_haplotypes: 10000
+      panel_data:
+        source: query_scaling
+        part: panel
+      query_data:
+        source: query_scaling
+        part: queries
+        haplotypes: 10000
+    150k_q50000:
+      panel: '{data_dir}/query_scaling/resources/input/22p_150.bcf'
+      query: '{data_dir}/query_scaling/resources/input/queries_150k_50000.bcf'
+      index_dir: '{results_dir}/query_scaling/resources/indexes/150k'
+      query_index_dir: '{results_dir}/query_scaling/resources/indexes/n50000'
+      bench_dir: '{results_dir}/query_scaling/resources/benchmarks/n50000'
+      panel_label: 150k
+      n_queries: 50000
+      total_haplotypes: 50000
+      panel_data:
+        source: query_scaling
+        part: panel
+      query_data:
+        source: query_scaling
+        part: queries
+        haplotypes: 50000
+    50k_q1000:
+      panel: '{data_dir}/scale_stress/resources/input/50k/panel_50k.bcf'
+      query: '{data_dir}/scale_stress/resources/input/queries.bcf'
+      index_dir: '{results_dir}/scale_stress/resources/indexes/50k'
+      query_index_dir: '{results_dir}/scale_stress/resources/indexes/queries'
+      bench_dir: '{results_dir}/scale_stress/resources/benchmarks/50k'
+      panel_label: 50k
+      n_queries: 1000
+      total_haplotypes: 1000
+      panel_data:
+        source: scale_stress
+        part: panel
+        haplotypes: 50000
+      query_data:
+        source: scale_stress
+        part: queries
+    200k_q1000:
+      panel: '{data_dir}/scale_stress/resources/input/200k/panel_200k.bcf'
+      query: '{data_dir}/scale_stress/resources/input/queries.bcf'
+      index_dir: '{results_dir}/scale_stress/resources/indexes/200k'
+      query_index_dir: '{results_dir}/scale_stress/resources/indexes/queries'
+      bench_dir: '{results_dir}/scale_stress/resources/benchmarks/200k'
+      panel_label: 200k
+      n_queries: 1000
+      total_haplotypes: 1000
+      panel_data:
+        source: scale_stress
+        part: panel
+        haplotypes: 200000
+      query_data:
+        source: scale_stress
+        part: queries
+    599k_q1000:
+      panel: '{data_dir}/scale_stress/resources/input/600k/panel_600k.bcf'
+      query: '{data_dir}/scale_stress/resources/input/queries.bcf'
+      index_dir: '{results_dir}/scale_stress/resources/indexes/600k'
+      query_index_dir: '{results_dir}/scale_stress/resources/indexes/queries'
+      bench_dir: '{results_dir}/scale_stress/resources/benchmarks/600k'
+      panel_label: 599k
+      n_queries: 1000
+      total_haplotypes: 1000
+      panel_data:
+        source: scale_stress
+        part: panel
+        haplotypes: 599000
+      query_data:
+        source: scale_stress
+        part: queries
+  baselines:
+  - pbwt_durbin
+  - mode0
+  - mode0_V
+  - mode3
+data:
+  1kgp:
+    url_template: https://ftp.1000genomes.ebi.ac.uk/vol1/ftp/release/20130502/ALL.chr{chromosome}.phase3_shapeit2_mvncall_integrated_v5b.20130502.genotypes.vcf.gz
+    panel_individuals: 2000
+    query_individuals: 250
+  stdpopsim:
+    species: HomSap
+    chromosome: chr22
+    demographic_model: OutOfAfrica_3G09
+    sampled_population_index: 1
+    number_of_populations: 3
+    random_seed: 42
+    length_multiplier: 1.0
+  query_scaling:
+    panel_haplotypes: 150000
+    query_sizes: [100, 500, 1000, 5000, 10000, 50000]
+  scale_stress:
+    query_haplotypes: 1000
+    panel_sizes: [50000, 200000, 599000]

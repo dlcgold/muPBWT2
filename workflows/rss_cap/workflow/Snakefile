@@ -1,0 +1,19 @@
+configfile: "config/config.yaml"
+
+include: "rules/config.smk"
+
+OUT = config["out_dir"]
+T = int(config["threads"])
+R = config["rss_cap"]
+CASES = {"150k": {"panel": R["panel"], "index_dir": R["index_dir"]}}
+
+rule all:
+    input:
+        expand(OUT + "/rss_cap/{case}.timev", case=R["cases"])
+
+include: "rules/common.smk"
+include: "rules/rss_cap.smk"
+include: "rules/mupbwt_cpp.smk"
+include: "rules/pbml.smk"
+include: "rules/simulate.smk"
+include: "rules/subsets.smk"
