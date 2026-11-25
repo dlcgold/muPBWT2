@@ -1,6 +1,6 @@
-# MuPBWT-C (mupbwt2)
+# μ-PBWT2 (mupbwt2)
 
-A high-performance C implementation of the MuPBWT for extremely fast and memory-efficient haplotype matching.
+A high-performance C implementation of the μ-PBWT2 for extremely fast and memory-efficient haplotype matching.
 
 ## Compilation
 
@@ -27,16 +27,16 @@ Compile:
 make
 ```
 
-This will generate the `bin/mupbwt` executable.
+This will generate the `bin/mupbwt2` executable.
 
 ---
 
-## 1. Indexing (`mupbwt index`)
+## 1. Indexing (`mupbwt2 index`)
 
 **Usage:**
 
 ```bash
-./bin/mupbwt index -i <reference.vcf/bcf> -o <output_index.ser>
+./bin/mupbwt2 index -i <reference.vcf/bcf> -o <output_index.ser>
 ```
 
 **Arguments:**
@@ -47,17 +47,17 @@ This will generate the `bin/mupbwt` executable.
 **Example:**
 
 ```bash
-./bin/mupbwt index -i reference_panel.bcf -o index.ser
+./bin/mupbwt2 index -i reference_panel.bcf -o index.ser
 ```
 
 ---
 
-## 2. Querying (`mupbwt query`)
+## 2. Querying (`mupbwt2 query`)
 
 **Usage:**
 
 ```bash
-./bin/mupbwt query -i <index.ser> -q <query.vcf/bcf> -t <threads> -m <mode> > matches.txt
+./bin/mupbwt2 query -i <index.ser> -q <query.vcf/bcf> -t <threads> -m <mode> > matches.txt
 ```
 
 **Arguments:**
@@ -76,23 +76,23 @@ The `-m` flag dictates how the tool handles the reference index and the query pa
 
 | Mode    | Configuration                   | Description                                                                                  | Best For                                                                  |
 | :------ | :------------------------------ | :------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------ |
-| **`0`** | **Full in RAM** _(Default)_     | Loads both the MuPBWT index and the query panel into RAM before computation.                 | Maximum speed. Use when server RAM easily exceeds the dataset size.       |
-| **`1`** | **Index Online** (Query in RAM) | Streams the MuPBWT index from disk sequentially while keeping the entire query panel in RAM. | Huge reference panels where the MuPBWT index exceeds available RAM.       |
-| **`2`** | **Query Online** (Index in RAM) | Load the MuPBWT index in RAM but streams the query panel sequentially from disk.             | Massive query batches that would otherwise cause memory overflow.         |
-| **`3`** | **Full Online**                 | Streams both the MuPBWT index and the query panel from disk simultaneously.                  | Environments with extremely strict memory limits. (Heaviest on Disk I/O). |
+| **`0`** | **Full in RAM** _(Default)_     | Loads both the μ-PBWT2 index and the query panel into RAM before computation.                 | Maximum speed. Use when server RAM easily exceeds the dataset size.       |
+| **`1`** | **Index Online** (Query in RAM) | Streams the μ-PBWT2 index from disk sequentially while keeping the entire query panel in RAM. | Huge reference panels where the μ-PBWT2 index exceeds available RAM.       |
+| **`2`** | **Query Online** (Index in RAM) | Load the μ-PBWT2 index in RAM but streams the query panel sequentially from disk.             | Massive query batches that would otherwise cause memory overflow.         |
+| **`3`** | **Full Online**                 | Streams both the μ-PBWT2 index and the query panel from disk simultaneously.                  | Environments with extremely strict memory limits. (Heaviest on Disk I/O). |
 
 **Examples:**
 
 _Run with maximum performance (Full RAM, 16 threads):_
 
 ```bash
-./bin/mupbwt query -i index.ser -q queries.bcf -t 16 -m 0 > results_std.txt
+./bin/mupbwt2 query -i index.ser -q queries.bcf -t 16 -m 0 > results_std.txt
 ```
 
-_Run with limited RAM for a massive reference index (MuPBWT streaming, 16 threads):_
+_Run with limited RAM for a massive reference index (μ-PBWT2 streaming, 16 threads):_
 
 ```bash
-./bin/mupbwt query -i index.ser -q queries.bcf -t 16 -m 1 > results_m.txt
+./bin/mupbwt2 query -i index.ser -q queries.bcf -t 16 -m 1 > results_m.txt
 ```
 
 Results with a reference panel of 150K haplotypes and 1M sites. Index size 400Mb:
@@ -100,14 +100,14 @@ Results with a reference panel of 150K haplotypes and 1M sites. Index size 400Mb
 
 ---
 
-## 3. Statistics (`mupbwt stats`)
+## 3. Statistics (`mupbwt2 stats`)
 
 Loads an index and prints a breakdown of its in-memory size (per-component bytes, number of runs, etc.).
 
 **Usage:**
 
 ```bash
-./bin/mupbwt stats -i <index.ser> -t <threads>
+./bin/mupbwt2 stats -i <index.ser> -t <threads>
 ```
 
 **Arguments:**
