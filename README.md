@@ -7,8 +7,8 @@ A high-performance C implementation of the μ-PBWT2 for extremely fast and memor
 Clone the repository with `--recursive` to fetch the `klib` and `htslib` submodules:
 
 ```bash
-git clone --recursive https://github.com/dlcgold/mupbwt-c.git
-cd mupbwt-c
+git clone --recursive https://github.com/dlcgold/muPBWT2.git
+cd muPBWT2
 ```
 
 If you already cloned without it, run `git submodule update --init --recursive`. Then build htslib:
