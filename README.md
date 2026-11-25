@@ -97,3 +97,20 @@ _Run with limited RAM for a massive reference index (MuPBWT streaming, 16 thread
 
 Results with a reference panel of 150K haplotypes and 1M sites. Index size 400Mb:
 ![query_benchmark_log.png](query_benchmark_log.png)
+
+---
+
+## 3. Statistics (`mupbwt stats`)
+
+Loads an index and prints a breakdown of its in-memory size (per-component bytes, number of runs, etc.).
+
+**Usage:**
+
+```bash
+./bin/mupbwt stats -i <index.ser> -t <threads>
+```
+
+**Arguments:**
+
+- `-i, --input`: Path to the index.
+- `-t, --threads`: Number of threads (Default: 1).
