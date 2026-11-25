@@ -559,7 +559,7 @@ pbwt_advance_site(const pbwt *pbwt, const pbwt_sv *sv, const pbwt_col *c_col,
       d = s->c_i - p_i;
     }
 
-    if (full_q != NULL && d >= pbwt->thr90) {
+    if (full_q != NULL && d >= pbwt->thr) {
       cur_l = sv ? get_l_sv(sv, full_q, full_q_base, i, s->c_i)
                  : get_l(pbwt, full_q, full_q_base, i, s->c_i);
     } else if (s->p_p < n_haps) {
@@ -668,7 +668,7 @@ match_vec compute_smem_sv(const pbwt *pbwt, const pbwt_sv *sv, const c_arr *q,
 }
 
 void pbwt_query(const char *pbwt_filename, const char *filename, int threads,
-                int thr90, int unordered, int scan_view) {
+                int thr, int unordered, int scan_view) {
   omp_set_num_threads(threads);
   clock_t START = clock();
   struct timespec STARTM, ENDM;
@@ -684,13 +684,13 @@ void pbwt_query(const char *pbwt_filename, const char *filename, int threads,
   setvbuf(fpb, NULL, _IOFBF, 1024 * 1024 * 4);
 
   pbwt_deserialize(fpb, &pbwt);
-  pbwt.thr90 = (thr90 >= 0) ? (uint32_t)thr90 : (uint32_t)MUPBWT_THR90_DEFAULT;
+  pbwt.thr = (thr >= 0) ? (uint32_t)thr : (uint32_t)MUPBWT2_THR_DEFAULT;
   fclose(fpb);
   clock_gettime(CLOCK_MONOTONIC, &ENDM);
 
   double wall_time =
       ENDM.tv_sec - STARTM.tv_sec + (ENDM.tv_nsec - STARTM.tv_nsec) / 1e9;
-  fprintf(stderr, "MuPBWT loaded in %fs\n", wall_time);
+  fprintf(stderr, "mupbwt2 loaded in %fs\n", wall_time);
 
   pbwt_sv sv;
   memset(&sv, 0, sizeof(sv));
@@ -709,7 +709,7 @@ void pbwt_query(const char *pbwt_filename, const char *filename, int threads,
         wall_time, sv.n_cols, (unsigned long)sv.n_runs, (unsigned long)sv.n_smp,
         (sv.n_cols * sizeof(sv_col) + sv.n_runs * 8.0 + sv.n_smp * 4.0) /
             (1024.0 * 1024.0));
-    const char *ck = getenv("MUPBWT_SV_SELFCHECK");
+    const char *ck = getenv("MUPBWT2_SV_SELFCHECK");
     if (ck && atoi(ck) > 0) {
       if (pbwt_sv_selfcheck(&sv, &pbwt.cols, pbwt.n_haps, (uint32_t)atoi(ck)))
         exit(-1);
@@ -1384,7 +1384,7 @@ void pbwt_query_q(const char *pbwt_filename, const char *filename,
 
   double wall_time =
       ENDM.tv_sec - STARTM.tv_sec + (ENDM.tv_nsec - STARTM.tv_nsec) / 1e9;
-  fprintf(stderr, "MuPBWT loaded in %fs\n", wall_time);
+  fprintf(stderr, "mupbwt2 loaded in %fs\n", wall_time);
   htsFile *fp = hts_open(filename, "rb");
   if (fp == NULL) {
     exit(-1);

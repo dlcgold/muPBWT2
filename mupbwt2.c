@@ -28,7 +28,7 @@ int main(int argc, char **argv) {
       fprintf(stderr, "Threads not specified: using 1 thread\n");
     }
     // printf("INDEX: %s -> %s\n", args.input_file, args.output_file);
-    fprintf(stderr, "mupbwt index with %d threads\n", args.threads);
+    fprintf(stderr, "mupbwt2 index with %d threads\n", args.threads);
     pbwt pbwt;
     struct timespec STARTM, ENDM;
     clock_gettime(CLOCK_MONOTONIC, &STARTM);
@@ -37,7 +37,7 @@ int main(int argc, char **argv) {
     double wall_time =
         ENDM.tv_sec - STARTM.tv_sec + (ENDM.tv_nsec - STARTM.tv_nsec) / 1e9;
 
-    fprintf(stderr, "mupbwt construction in %fs\n", wall_time);
+    fprintf(stderr, "mupbwt2 construction in %fs\n", wall_time);
 
     // print_pbwt(&pbwt);
     clock_t START = clock();
@@ -56,12 +56,12 @@ int main(int argc, char **argv) {
     /*   return 1; */
     /* } */
     /* fclose(out); */
-    fprintf(stderr, "mupbwt disk dump in %fs\n",
+    fprintf(stderr, "mupbwt2 disk dump in %fs\n",
             (float)(clock() - START) / CLOCKS_PER_SEC);
     free_pbwt(&pbwt);
   } else if (strcmp(cmd, "query") == 0) {
     args.mode = 0;
-    args.thr90 = -1;
+    args.thr = -1;
 
     argp_parse(&query_argp, argc - 1, argv + 1, ARGP_IN_ORDER, 0, &args);
 
@@ -70,7 +70,7 @@ int main(int argc, char **argv) {
       fprintf(stderr, "Threads not specified: using 1 thread\n");
     }
 
-    fprintf(stderr, "mupbwt query with %d threads\n", args.threads);
+    fprintf(stderr, "mupbwt2 query with %d threads\n", args.threads);
 
     clock_t START = clock();
     struct timespec STARTM, ENDM;
@@ -78,23 +78,23 @@ int main(int argc, char **argv) {
 
     switch (args.mode) {
     case 0:
-      fprintf(stderr, "Run in mode 0: MuPBWT and Query in RAM\n");
-      pbwt_query(args.input_file, args.query_file, args.threads, args.thr90,
+      fprintf(stderr, "Run in mode 0: mupbwt2 and Query in RAM\n");
+      pbwt_query(args.input_file, args.query_file, args.threads, args.thr,
                  args.unordered, args.scan_view);
       break;
 
     case 1:
-      fprintf(stderr, "Run in mode 1: MuPBWT online, Query in RAM\n");
+      fprintf(stderr, "Run in mode 1: mupbwt2 online, Query in RAM\n");
       pbwt_query_m(args.input_file, args.query_file, args.threads);
       break;
 
     case 2:
-      fprintf(stderr, "Run in mode 2: MuPBWT in RAM, Query online\n");
+      fprintf(stderr, "Run in mode 2: mupbwt2 in RAM, Query online\n");
       pbwt_query_q(args.input_file, args.query_file, args.threads);
       break;
 
     case 3:
-      fprintf(stderr, "Run in mode 3: MuPBWT and Query online\n");
+      fprintf(stderr, "Run in mode 3: mupbwt2 and Query online\n");
       pbwt_query_mq(args.input_file, args.query_file, args.threads);
       break;
 
@@ -115,7 +115,7 @@ int main(int argc, char **argv) {
       fprintf(stderr, "Threads not specified: using 1 thread\n");
     }
 
-    fprintf(stderr, "mupbwt stats with %d threads\n", args.threads);
+    fprintf(stderr, "mupbwt2 stats with %d threads\n", args.threads);
     clock_t START = clock();
     pbwt pbwt;
     /* FILE *in = fopen(args.input_file, "rb"); */
@@ -126,7 +126,7 @@ int main(int argc, char **argv) {
       return 1;
     }
 
-    fprintf(stderr, "mupbwt load from disk in %fs\n",
+    fprintf(stderr, "mupbwt2 load from disk in %fs\n",
             (float)(clock() - START) / CLOCKS_PER_SEC);
 
     pbwt_print_size(&pbwt);

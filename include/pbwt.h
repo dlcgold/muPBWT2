@@ -29,7 +29,7 @@ typedef struct {
   uint32_t n_sites;
   column_vec cols;
   phi phi;
-  uint32_t thr90;
+  uint32_t thr;
 } pbwt;
 
 void pbwt_build(char *filename, pbwt *pbwt, int threads);
@@ -107,10 +107,10 @@ match_vec compute_smem_sv(const pbwt *pbwt, const pbwt_sv *sv, const c_arr *q,
                           size_t q_base, uint32_t q_n);
 
 int_vec get_haps_ms(const pbwt *pbwt, uint32_t p, uint32_t l, uint32_t c);
-#define MUPBWT_THR90_DEFAULT 60
+#define MUPBWT2_THR_DEFAULT 60
 
 void pbwt_query(const char *pbwt_filename, const char *filename, int threads,
-                int thr90, int unordered, int scan_view);
+                int thr, int unordered, int scan_view);
 void pbwt_query_m(const char *pbwt_filename, const char *filename, int threads);
 void pbwt_query_q(const char *pbwt_filename, const char *filename, int threads);
 void pbwt_query_mq(const char *pbwt_filename, const char *filename,

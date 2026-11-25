@@ -13,7 +13,7 @@ struct arguments {
   char *query_file;
   int threads;
   int mode;
-  int thr90;
+  int thr;
   int unordered;
   int scan_view;
 };
@@ -118,9 +118,9 @@ static error_t query_parser(int key, char *arg, struct argp_state *state) {
     }
     break;
   case 'T':
-    args->thr90 = atoi(arg);
-    if (args->thr90 < 0) {
-      fprintf(stderr, "Invalid --thr %d: must be >= 0.\n", args->thr90);
+    args->thr = atoi(arg);
+    if (args->thr < 0) {
+      fprintf(stderr, "Invalid --thr %d: must be >= 0.\n", args->thr);
       exit(EINVAL);
     }
     break;
